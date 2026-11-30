@@ -94,13 +94,12 @@
     const S = { N, panel, annual, annualCi, age, deg, trends };
     fillNumbers(N);
     pictogram(trends);
-    setupNav();
     const U = buildUnits(panel);
     const T = trendLookup(trends);
     const ex = explorer(U, N);
     const renders = [ex.render, () => empChart(annual), () => gapChart(annualCi), () => forest(N), () => slopes(age, deg), () => pewRows(N), () => simProjection(annual, T), () => simPower(U, true)];
-    renders.forEach((f) => f());
     hookups(renders);
+    setupPages(renders);
     let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => renders.forEach((f) => f()), 150); });
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => renders.forEach((f) => f()));
   }).catch((err) => {
@@ -140,19 +139,45 @@
     });
   }
 
-  /* ---------- nav: highlight the section in view ---------- */
-  function setupNav() {
+  /* ---------- pages: each top-menu section is its own page ---------- */
+  function setupPages(renders) {
+    const sections = [...document.querySelectorAll('main > section[id]')];
+    const ids = sections.map((s) => s.id);
     const links = [...document.querySelectorAll('.nav nav a')];
-    const map = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
-    const io = new IntersectionObserver((es) => {
-      es.forEach((e) => {
-        if (!e.isIntersecting) return;
-        links.forEach((a) => a.classList.remove('on'));
-        const a = map.get(e.target.id);
-        if (a) { a.classList.add('on'); a.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduceMotion ? 'auto' : 'smooth' }); }
+    const title = (s) => (s.id === 'overview' ? 'Overview' : s.querySelector('h2').textContent.trim());
+    // Previous / next links at the foot of every page.
+    sections.forEach((s, i) => {
+      const pager = document.createElement('nav'); pager.className = 'pager wrap'; pager.setAttribute('aria-label', 'Page');
+      const mk = (j, cls, label) => {
+        if (j < 0 || j >= sections.length) { const sp = document.createElement('span'); pager.appendChild(sp); return; }
+        const a = document.createElement('a'); a.href = '#' + ids[j]; a.className = cls;
+        const small = document.createElement('small'); small.textContent = label;
+        const b = document.createElement('b'); b.textContent = title(sections[j]);
+        a.append(small, b); pager.appendChild(a);
+      };
+      mk(i - 1, 'prev', '← Previous'); mk(i + 1, 'next', 'Next →');
+      s.appendChild(pager);
+    });
+    document.body.classList.add('paged');
+    function show() {
+      const h = decodeURIComponent(location.hash.slice(1));
+      let id = ids.includes(h) ? h : 'overview';
+      if (!ids.includes(h) && h) { const el = document.getElementById(h); const sec = el && el.closest('main > section[id]'); if (sec) id = sec.id; }
+      sections.forEach((s) => { s.hidden = s.id !== id; });
+      links.forEach((a) => {
+        const on = a.getAttribute('href') === '#' + id;
+        a.classList.toggle('on', on);
+        if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+        if (on) a.scrollIntoView({ block: 'nearest', inline: 'center' });
       });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    document.querySelectorAll('main section[id]').forEach((s) => io.observe(s));
+      window.scrollTo(0, 0);
+      hideTip();
+      renders.forEach((f) => f()); // charts are sized from their now-visible containers
+      const sec = document.getElementById(id);
+      document.title = (id === 'overview' ? '' : title(sec) + ' · ') + 'Exposed: AI and Gendered Jobs';
+    }
+    window.addEventListener('hashchange', show);
+    show();
   }
 
   /* ---------- units for the explorer ---------- */
@@ -262,7 +287,7 @@
 
     function scatter(sp, s) {
       const el = $('ex-scatter'); el.replaceChildren();
-      const c = C(), W = el.clientWidth, H = Math.max(340, Math.min(460, W * 0.55)), m = { t: 16, r: 16, b: 44, l: 48 };
+      const c = C(), W = Math.max(300, el.clientWidth), H = Math.max(340, Math.min(460, W * 0.55)), m = { t: 16, r: 16, b: 44, l: 48 };
       const x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]);
       const y = d3.scaleLinear().domain([0, 100]).range([H - m.b, m.t]);
       const r = d3.scaleSqrt().domain([0, d3.max(sp.all, (u) => u.e2022)]).range([1.5, W < 500 ? 10 : 16]);

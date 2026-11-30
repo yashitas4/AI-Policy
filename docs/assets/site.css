@@ -261,6 +261,19 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 
 .repo-card b { font-family: var(--font-d); font-size: 1.2rem; }
 .repo-card span { color: var(--muted); font-size: .9rem; margin-bottom: 8px; }
 
+/* pages: one section at a time, with previous/next links */
+[hidden] { display: none !important; }
+body.paged main > section { min-height: calc(100vh - 140px); display: flex; flex-direction: column; }
+body.paged main > section > .wrap:first-child { width: 100%; }
+body.paged .sec.alt { background: var(--bg); }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 48px; width: 100%; }
+body:not(.paged) .pager { display: none; }
+.pager a { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); text-decoration: none; color: var(--ink); min-width: 0; max-width: 48%; }
+.pager a:hover { border-color: var(--ai); }
+.pager a.next { text-align: right; margin-left: auto; }
+.pager small { color: var(--muted); font-size: .78rem; }
+.pager b { font-family: var(--font-d); font-size: 1rem; }
+.hero .pager { padding-top: 32px; }
 .foot { padding: 32px 0 calc(32px + env(safe-area-inset-bottom)); font-size: .82rem; color: var(--muted); border-top: 1px solid var(--line); }
 
 /* tooltip */
