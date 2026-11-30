@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Exposed: AI and Gendered Jobs</title>
+<meta name="description" content="Did generative AI hit employment in women's AI-exposed occupations harder than men's? An interactive look at U.S. data, 2015–2025.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<!-- Icon set: each symbol is reused across the page with <use>. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-woman" viewBox="0 0 24 32"><circle cx="12" cy="6" r="5"/><path d="M12 12c-3.2 0-5.2 1.9-6 4.6L3 27h5.2l.8 5h6l.8-5H21l-3-10.4c-.8-2.7-2.8-4.6-6-4.6z"/></symbol>
+  <symbol id="i-man" viewBox="0 0 24 32"><circle cx="12" cy="6" r="5"/><path d="M6.5 12h11a3 3 0 0 1 3 3v8h-3.3v9h-3.9v-8h-2.6v8H6.8v-9H3.5v-8a3 3 0 0 1 3-3z"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 32 32"><path d="M9 4v3M14 4v3M18 4v3M23 4v3M9 25v3M14 25v3M18 25v3M23 25v3M4 9h3M4 14h3M4 18h3M4 23h3M25 9h3M25 14h3M25 18h3M25 23h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><rect x="7" y="7" width="18" height="18" rx="3"/><text x="16" y="20.2" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="9" fill="var(--bg)">AI</text></symbol>
+  <symbol id="i-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M5 21h14M4 7h16M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-sim" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 9v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="brand" href="#overview"><svg class="brand-i"><use href="#i-ai"/></svg><span>Exposed</span></a>
+    <nav aria-label="Sections">
+      <a href="#question">Question</a>
+      <a href="#model">The model</a>
+      <a href="#data">Data</a>
+      <a href="#explore">Explorer</a>
+      <a href="#trends">Over time</a>
+      <a href="#checks">Checks</a>
+      <a href="#who">Who</a>
+      <a href="#pew">Pew</a>
+      <a href="#simulate">AI simulator</a>
+      <a href="#limits">Limits</a>
+      <a href="#reproduce">Reproduce</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ HERO ============ -->
+<section class="hero" id="overview">
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <p class="kicker">POLISCI 158 final project · Reed Marthers &amp; Yashita Singh</p>
+      <h1>Did generative AI hit <span class="c-f">women's</span> exposed jobs harder than <span class="c-m">men's</span>?</h1>
+      <p class="lede">We followed U.S. employment in the occupations most exposed to AI, from 2015 to 2025. After ChatGPT, <strong class="c-m">male-dominated</strong> exposed jobs slowed down. <strong class="c-f">Female-dominated</strong> exposed jobs didn't fall further. The difference isn't statistically significant, so we can't yet say AI changed either group's path.</p>
+      <div class="hero-stats">
+        <div class="stat"><span class="stat-n" data-num="main_gap">—</span><span class="stat-l">points a year: female- minus male-dominated change in growth</span></div>
+        <div class="stat"><span class="stat-n"><span data-num="main_ci_lo">—</span> to <span data-num="main_ci_hi">—</span></span><span class="stat-l">95% interval, which includes zero</span></div>
+        <div class="stat"><span class="stat-n" data-num="n_units_sample">—</span><span class="stat-l">occupations followed, 40 of them highly exposed</span></div>
+      </div>
+      <div class="hero-cta"><a class="btn" href="#explore">Try the explorer</a><a class="btn ghost" href="#simulate">Run the AI simulator</a></div>
+    </div>
+    <figure class="hero-fig" aria-labelledby="pict-cap">
+      <div class="pict-head"><svg class="pict-ai"><use href="#i-ai"/></svg><span>Workers in highly AI-exposed jobs, 2025</span></div>
+      <div class="pict-row"><div class="pict-lab c-f">Female-dominated<b id="pict-f-n">—</b></div><div class="pict" id="pict-f"></div></div>
+      <div class="pict-row"><div class="pict-lab c-m">Male-dominated<b id="pict-m-n">—</b></div><div class="pict" id="pict-m"></div></div>
+      <figcaption id="pict-cap">Each figure is 500,000 workers. Female-dominated: more than 70% women. Male-dominated: fewer than 30% women.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ QUESTION ============ -->
+<section class="sec" id="question">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">01</span><h2>The question</h2></div>
+    <div class="two">
+      <div class="prose">
+        <p>Generative AI is best at writing, summarizing and processing information. Those tasks are concentrated in clerical and office work, and those jobs are mostly held by women. Exposure studies find that women are more likely than men to work in highly exposed occupations.</p>
+        <p>Exposure is not the same as job loss. AI can replace tasks, or it can help people do them. So we ask a narrower question that data can answer:</p>
+        <blockquote>Since ChatGPT launched in November 2022, has employment in <span class="c-f">female-dominated</span> AI-exposed occupations changed differently from employment in <span class="c-m">male-dominated</span> AI-exposed occupations?</blockquote>
+      </div>
+      <div class="quad" aria-label="Four groups of occupations">
+        <div class="quad-cell hef"><svg class="qi"><use href="#i-woman"/></svg><svg class="qi ai"><use href="#i-ai"/></svg><b>HEF</b><span>High exposure, female-dominated</span><em>e.g. secretaries, bookkeeping clerks, paralegals</em></div>
+        <div class="quad-cell hem"><svg class="qi"><use href="#i-man"/></svg><svg class="qi ai"><use href="#i-ai"/></svg><b>HEM</b><span>High exposure, male-dominated</span><em>e.g. software developers, engineers, sales reps</em></div>
+        <div class="quad-cell lo"><svg class="qi"><use href="#i-woman"/></svg><b>Lower exposure, female-dominated</b><em>e.g. nurses, childcare workers</em></div>
+        <div class="quad-cell lo"><svg class="qi"><use href="#i-man"/></svg><b>Lower exposure, male-dominated</b><em>e.g. electricians, truck drivers</em></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MODEL ============ -->
+<section class="sec alt" id="model">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">02</span><h2>How the model works</h2></div>
+    <p class="sec-lede">Six steps turn government employment tables into one number: the gap.</p>
+    <ol class="steps">
+      <li><svg><use href="#i-data"/></svg><b>Count jobs</b><span>BLS publishes employment and the share of women for about 560 occupations every year (CPS Table 11).</span></li>
+      <li><svg><use href="#i-link"/></svg><b>Line up occupations</b><span>The Census changed its occupation codes in 2020. We group codes that split or merged so each occupation means the same thing before and after: <span data-num="n_units_sample">—</span> occupations.</span></li>
+      <li><svg><use href="#i-ai"/></svg><b>Score AI exposure</b><span>Eloundou et al. (2024) rated how much GPT-4 could speed up each occupation's tasks. The top 25% (score ≥ 0.511) count as highly exposed.</span></li>
+      <li><svg><use href="#i-woman"/></svg><b>Sort by gender</b><span>Female-dominated: more than 70% women in 2022. Male-dominated: fewer than 30%. Everything else is mixed.</span></li>
+      <li><svg><use href="#i-calendar"/></svg><b>Measure growth</b><span>Average yearly employment growth before ChatGPT (2015–19) and after (2022–25). The pandemic years are left out.</span></li>
+      <li><svg><use href="#i-scale"/></svg><b>Compare the change</b><span>How much each group's growth changed, then female-dominated minus male-dominated. Bigger occupations count more.</span></li>
+    </ol>
+    <div class="formula">
+      <div class="f-title">The gap, with the paper's numbers</div>
+      <div class="f-row">
+        <div class="f-box c-f"><span>Female-dominated change</span><b id="f-dF">—</b><em>after minus before, points a year</em></div>
+        <div class="f-op">−</div>
+        <div class="f-box c-m"><span>Male-dominated change</span><b id="f-dM">—</b><em>after minus before, points a year</em></div>
+        <div class="f-op">=</div>
+        <div class="f-box f-gap"><span>Gap</span><b data-num="main_gap">—</b><em>positive favors female-dominated jobs</em></div>
+      </div>
+      <p class="f-note">Each change is an average over occupations, weighted by 2022 employment. The 95% interval (<span data-num="main_ci_lo">—</span> to <span data-num="main_ci_hi">—</span>) uses robust (HC1) standard errors. This is a descriptive comparison, a difference in differences, not proof that AI caused anything.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DATA ============ -->
+<section class="sec" id="data">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">03</span><h2>The data, set by set</h2></div>
+    <p class="sec-lede">Six public sources. Each card says what the source adds and how far it has been checked.</p>
+    <div class="cards">
+      <article class="dcard">
+        <div class="dc-top"><svg><use href="#i-data"/></svg><span class="pill warn">Partly checked</span></div>
+        <h3>BLS CPS Table 11</h3>
+        <p class="dc-src">Bureau of Labor Statistics, Current Population Survey</p>
+        <p>Employment and % women for every detailed occupation, 2015–2025. This is the backbone: every growth rate comes from it.</p>
+        <dl><dt>Size</dt><dd>564–595 occupation rows a year</dd><dt>Used in</dt><dd>All main results</dd><dt>Checked</dt><dd>2022 matches BLS in every row; 2024 spot-checked; 2025 is the official file. Other years were copied from BLS web pages and not yet hand-checked.</dd></dl>
+      </article>
+      <article class="dcard">
+        <div class="dc-top"><svg><use href="#i-link"/></svg><span class="pill">As published</span></div>
+        <h3>Census occupation crosswalk</h3>
+        <p class="dc-src">U.S. Census Bureau, 2010 → 2018 codes</p>
+        <p>Maps old occupation codes to new ones, so 2015–19 can be compared with 2022–25.</p>
+        <dl><dt>Result</dt><dd><span data-num="n_units_complete">—</span> comparable occupations, <span data-num="n_units_sample">—</span> in the sample</dd><dt>Used in</dt><dd>Building the panel</dd></dl>
+      </article>
+      <article class="dcard">
+        <div class="dc-top"><svg><use href="#i-ai"/></svg><span class="pill">As published</span></div>
+        <h3>AI exposure scores</h3>
+        <p class="dc-src">Eloundou, Manning, Mishkin &amp; Rock (2024), <em>Science</em></p>
+        <p>For 923 occupations, how much of the work GPT-4 could speed up, rated by GPT-4 and by human annotators.</p>
+        <dl><dt>Measure used</dt><dd>GPT-4 β; human β in Check 1</dd><dt>Used in</dt><dd>Defining high exposure</dd></dl>
+      </article>
+      <article class="dcard">
+        <div class="dc-top"><svg><use href="#i-cap"/></svg><span class="pill ok">Verified</span></div>
+        <h3>BLS education by occupation</h3>
+        <p class="dc-src">BLS Employment Projections, Table 5.3</p>
+        <p>Share of each occupation's workers with a bachelor's degree, to split college from non-college occupations.</p>
+        <dl><dt>Size</dt><dd>832 occupations</dd><dt>Checked</dt><dd>Matches the BLS web table in every row</dd></dl>
+      </article>
+      <article class="dcard">
+        <div class="dc-top"><svg><use href="#i-woman"/></svg><span class="pill ok">Checked against Table 11</span></div>
+        <h3>IPUMS CPS microdata</h3>
+        <p class="dc-src">IPUMS CPS, University of Minnesota</p>
+        <p>Individual survey responses with age, sex and education, so the gap can be split by worker. Totals track Table 11 at r = 0.9999.</p>
+        <dl><dt>Size</dt><dd>18.6 million person records, Jan 2015 – Sep 2026</dd><dt>Used in</dt><dd>Age and degree splits; Pew comparison</dd></dl>
+      </article>
+      <article class="dcard">
+        <div class="dc-top"><svg><use href="#i-chart"/></svg><span class="pill">Index rebuilt</span></div>
+        <h3>O*NET work activities</h3>
+        <p class="dc-src">O*NET 30.3, U.S. Department of Labor</p>
+        <p>How important 41 work activities are in 894 occupations. Used only to rebuild Pew Research Center's exposure index.</p>
+        <dl><dt>Used in</dt><dd>Pew comparison</dd><dt>Checked</dt><dd>Pew doesn't publish its scores, so the rebuild can't be compared directly</dd></dl>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EXPLORER ============ -->
+<section class="sec alt" id="explore">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">04</span><h2>Explorer: change the model yourself</h2></div>
+    <p class="sec-lede">Every slider re-runs the estimate in your browser on all <span data-num="n_units_sample">—</span> occupations. At the starting settings it reproduces the paper exactly.</p>
+    <div class="explorer">
+      <form class="controls" id="ex-form" aria-label="Model settings" onsubmit="return false">
+        <div class="ctl">
+          <label for="ex-cut">High exposure: top <output id="ex-cut-o">25</output>% of occupations</label>
+          <input type="range" id="ex-cut" min="5" max="50" step="5" value="25">
+          <small>Score cutoff: <output id="ex-cut-b">—</output></small>
+        </div>
+        <div class="ctl">
+          <label for="ex-f">Female-dominated: more than <output id="ex-f-o">70</output>% women</label>
+          <input type="range" id="ex-f" min="55" max="90" step="5" value="70" class="r-f">
+        </div>
+        <div class="ctl">
+          <label for="ex-m">Male-dominated: fewer than <output id="ex-m-o">30</output>% women</label>
+          <input type="range" id="ex-m" min="10" max="45" step="5" value="30" class="r-m">
+        </div>
+        <div class="ctl">
+          <span class="ctl-l">Exposure rated by</span>
+          <div class="seg" role="radiogroup" aria-label="Exposure rater">
+            <label><input type="radio" name="ex-rater" value="gpt" checked><span>GPT-4</span></label>
+            <label><input type="radio" name="ex-rater" value="human"><span>Humans</span></label>
+          </div>
+        </div>
+        <div class="ctl">
+          <span class="ctl-l">Weight occupations by</span>
+          <div class="seg" role="radiogroup" aria-label="Weighting">
+            <label><input type="radio" name="ex-w" value="emp" checked><span>2022 jobs</span></label>
+            <label><input type="radio" name="ex-w" value="eq"><span>Equally</span></label>
+          </div>
+        </div>
+        <div class="ctl">
+          <span class="ctl-l">After-ChatGPT period ends</span>
+          <div class="seg" role="radiogroup" aria-label="Post period end">
+            <label><input type="radio" name="ex-end" value="2025" checked><span>2025</span></label>
+            <label><input type="radio" name="ex-end" value="2024"><span>2024</span></label>
+          </div>
+        </div>
+        <button type="button" class="btn small ghost" id="ex-reset">Reset to the paper's settings</button>
+      </form>
+      <div class="ex-out">
+        <div class="ex-result" id="ex-result">
+          <div class="ex-big"><span id="ex-gap">—</span><small>points a year</small></div>
+          <div class="ex-meta">
+            <div><span>95% interval</span><b id="ex-ci">—</b></div>
+            <div><span>p-value</span><b id="ex-p">—</b></div>
+            <div><span class="c-f">HEF occupations</span><b id="ex-nf">—</b></div>
+            <div><span class="c-m">HEM occupations</span><b id="ex-nm">—</b></div>
+          </div>
+          <p class="ex-verdict" id="ex-verdict">—</p>
+        </div>
+        <div class="ex-bars" id="ex-bars" role="img" aria-label="Average yearly growth before and after ChatGPT for the two groups"></div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="cc-head"><h3>Every occupation, by AI exposure and share of women</h3>
+        <div class="legend"><span><i class="sw f"></i>HEF</span><span><i class="sw m"></i>HEM</span><span><i class="sw n"></i>Not in either group</span><span>Dot size = 2022 jobs</span></div></div>
+      <div class="chart" id="ex-scatter" role="img" aria-label="Scatter plot of occupations by exposure score and percent women, with the current group boundaries"></div>
+      <p class="note">Hover or tap a dot for the occupation. Shaded corners are the two high-exposure groups under the current settings.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TRENDS ============ -->
+<section class="sec" id="trends">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">05</span><h2>Over time</h2></div>
+    <div class="chart-card">
+      <div class="cc-head"><h3>Jobs in the 40 high-exposure occupations</h3>
+        <div class="seg" role="radiogroup" aria-label="Employment scale">
+          <label><input type="radio" name="emp-mode" value="level" checked><span>Jobs</span></label>
+          <label><input type="radio" name="emp-mode" value="index"><span>Index, 2016 = 100</span></label>
+        </div></div>
+      <div class="legend"><span><i class="sw f"></i>Female-dominated (HEF)</span><span><i class="sw m"></i>Male-dominated (HEM)</span><span><i class="sw ai"></i>After ChatGPT</span></div>
+      <div class="chart" id="emp-chart" role="img" aria-label="Employment in high-exposure female- and male-dominated occupations, 2016 to 2025"></div>
+      <p class="note">The dashed line is the switch to new Census occupation codes between 2019 and 2020, so part of the jump there is reclassification.</p>
+    </div>
+    <div class="chart-card">
+      <div class="cc-head"><h3>The gap, year by year</h3>
+        <div class="seg" role="radiogroup" aria-label="Gap measure">
+          <label><input type="radio" name="gap-mode" value="raw" checked><span>Raw</span></label>
+          <label><input type="radio" name="gap-mode" value="dt"><span>Net of 2015–19 trends</span></label>
+        </div></div>
+      <div class="chart" id="gap-chart" role="img" aria-label="Year-by-year growth gap with 95% intervals"></div>
+      <p class="note">HEF growth minus HEM growth each year, with 95% bootstrap intervals. 2020 (hollow) spans the code change and the pandemic; its interval is cut off. Before ChatGPT the gap trended at <span data-num="annual_pretrend_slope">—</span> points a year. Net of those trends, 2023–25 averages <span data-num="annual_avg_2023_25_dt">—</span> (<span data-num="annual_avg_2023_25_dt_ci_lo">—</span> to <span data-num="annual_avg_2023_25_dt_ci_hi">—</span>): consistent with no break, but too wide to rule one out.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CHECKS ============ -->
+<section class="sec alt" id="checks">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">06</span><h2>Does it hold up?</h2></div>
+    <p class="sec-lede">The same gap, estimated fifteen other ways. Pass standards were written down before each check was run.</p>
+    <div class="chips" role="radiogroup" aria-label="Show estimates">
+      <label><input type="radio" name="fx" value="all" checked><span>All</span></label>
+      <label><input type="radio" name="fx" value="Robustness checks"><span>Robustness checks</span></label>
+      <label><input type="radio" name="fx" value="Comparison group"><span>Comparison group</span></label>
+      <label><input type="radio" name="fx" value="Splits"><span>Splits</span></label>
+    </div>
+    <div class="forest" id="forest"></div>
+    <p class="note">Dots right of the zero line favor female-dominated jobs. Check 1 fails: with human exposure ratings, the high-exposure groups change and the gap drops to about zero. "Too small": only one male-dominated non-college occupation. "Thin": few survey respondents.</p>
+  </div>
+</section>
+
+<!-- ============ WHO ============ -->
+<section class="sec" id="who">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">07</span><h2>Which workers?</h2></div>
+    <p class="sec-lede">IPUMS microdata split each group by age and by education. Each card shows growth before and after ChatGPT.</p>
+    <div class="seg big" role="radiogroup" aria-label="Split by">
+      <label><input type="radio" name="who-mode" value="age" checked><span>By age</span></label>
+      <label><input type="radio" name="who-mode" value="deg"><span>By degree</span></label>
+    </div>
+    <div class="slopes" id="slopes"></div>
+    <p class="note">Ages 26–34 is the only group whose gap is statistically significant (<span data-num="age2634_gap">—</span>, bootstrap interval <span data-num="age2634_boot_lo">—</span> to <span data-num="age2634_boot_hi">—</span>), and there it's because male-dominated jobs slowed, not because female-dominated jobs grew fast.</p>
+  </div>
+</section>
+
+<!-- ============ PEW ============ -->
+<section class="sec alt" id="pew">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">08</span><h2>Why Pew finds the opposite</h2></div>
+    <div class="two">
+      <div class="prose">
+        <p>Pew Research Center (October 2026) found that women's employment fell more than men's in AI-exposed jobs, about 5% per standard deviation of exposure. We ran Pew's own model on our occupations and got a similar answer: <span data-num="pewD_pew_elo_gap">—</span>% per standard deviation.</p>
+        <p>The difference is timing. Pew compares 2017–19 with 2023–25, so its window includes the pandemic and the Census code change. Split the window, and almost all the gap shows up <em>before</em> ChatGPT existed.</p>
+      </div>
+      <div class="pewrows" id="pewrows"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SIMULATOR ============ -->
+<section class="sec sim" id="simulate">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">09</span><h2><svg class="h-i"><use href="#i-sim"/></svg>AI simulator</h2></div>
+    <p class="sec-lede">Two experiments you can run. Both are illustrations built on our data, not forecasts.</p>
+
+    <div class="sim-grid">
+      <div class="chart-card">
+        <div class="cc-head"><h3>A. What if AI starts cutting jobs?</h3></div>
+        <p class="note">Start from each group's real 2022–25 growth, then add an AI effect that ramps up from 2026. See how many jobs each group would have by 2030.</p>
+        <div class="controls inline">
+          <div class="ctl"><label for="s-f"><svg class="ci"><use href="#i-woman"/></svg>AI effect on female-dominated jobs: <output id="s-f-o">-2.0</output> pts/yr</label><input type="range" id="s-f" min="-6" max="2" step="0.5" value="-2" class="r-f"></div>
+          <div class="ctl"><label for="s-m"><svg class="ci"><use href="#i-man"/></svg>AI effect on male-dominated jobs: <output id="s-m-o">-1.0</output> pts/yr</label><input type="range" id="s-m" min="-6" max="2" step="0.5" value="-1" class="r-m"></div>
+          <div class="ctl"><label for="s-r"><svg class="ci"><use href="#i-ai"/></svg>Years for AI to reach full effect: <output id="s-r-o">3</output></label><input type="range" id="s-r" min="1" max="5" step="1" value="3" class="r-ai"></div>
+        </div>
+        <div class="chart" id="sim-proj" role="img" aria-label="Projected employment to 2030 with and without the AI effect"></div>
+        <div class="sim-out" id="sim-proj-out"></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="cc-head"><h3>B. Would our data have noticed?</h3></div>
+        <p class="note">Pretend AI really did cut female-dominated exposed jobs' growth by some amount. We rebuild the data 400 times with that effect built in (resampling occupations) and check how often our method detects it.</p>
+        <div class="controls inline">
+          <div class="ctl"><label for="s-d"><svg class="ci"><use href="#i-ai"/></svg>True AI hit to female-dominated jobs: <output id="s-d-o">3.0</output> pts/yr</label><input type="range" id="s-d" min="0" max="10" step="0.5" value="3" class="r-ai"></div>
+        </div>
+        <div class="sim-power"><div class="sp-n"><span id="sim-pow">—</span><small>of simulated studies detect it</small></div><div class="chart" id="sim-hist" role="img" aria-label="Histogram of simulated gap estimates"></div></div>
+        <div class="chart small" id="sim-curve" role="img" aria-label="Detection rate by size of the true effect"></div>
+        <p class="note">Detected means the 95% interval excludes zero. With 40 occupations, our design reliably catches only effects of about <b id="sim-mde">—</b> points a year or more. Smaller real effects could be hiding in the noise.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIMITS ============ -->
+<section class="sec" id="limits">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">10</span><h2>What this can't tell you</h2></div>
+    <ul class="limits">
+      <li><svg><use href="#i-warn"/></svg><div><b>It's a comparison, not a cause.</b> Tech hiring cooled after 2022 for reasons beyond AI, and most male-dominated exposed jobs are in tech. Check 5 shrinks the gap when they're removed.</div></li>
+      <li><svg><use href="#i-warn"/></svg><div><b>Only 40 occupations.</b> With about 20 per group, moving two or three occupations shifts the gap by about a point.</div></li>
+      <li><svg><use href="#i-warn"/></svg><div><b>Early days.</b> Three years after ChatGPT may be too soon. The AI simulator shows that real effects of a few points a year could go unnoticed.</div></li>
+      <li><svg><use href="#i-warn"/></svg><div><b>Jobs fell anyway.</b> Secretaries and administrative assistants dropped from <span data-num="secretaries_jobs_2022">—</span>k in 2022 to <span data-num="secretaries_jobs_2025">—</span>k in 2025. That decline started long before ChatGPT (<span data-num="secretaries_jobs_2015">—</span>k in 2015).</div></li>
+      <li><svg><use href="#i-warn"/></svg><div><b>Some data not hand-checked.</b> Several years of Table 11 were copied from BLS web pages and still need checking.</div></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ REPRODUCE ============ -->
+<section class="sec alt" id="reproduce">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-no">11</span><h2>Reproduce it</h2></div>
+    <div class="two">
+      <div class="prose">
+        <p>Everything on this site comes from the project's R pipeline. One command rebuilds every number from the raw data:</p>
+        <pre><code>Rscript R/00_run_all.R</code></pre>
+        <p>Each figure here reads <code>docs/data/</code>, which the last script copies from the pipeline's outputs. Every number cited in the paper is in <code>output/numbers.csv</code> with the script that made it.</p>
+      </div>
+      <div class="repo-card">
+        <svg><use href="#i-code"/></svg>
+        <b>yashitas4/AI-Policy</b>
+        <span>R scripts 00–17, data sources, outputs and figures</span>
+        <a class="btn" href="https://github.com/yashitas4/AI-Policy">View on GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot"><div class="wrap">POLISCI 158 · Reed Marthers &amp; Yashita Singh · Data: BLS, U.S. Census Bureau, Eloundou et al. (2024), IPUMS CPS, O*NET</div></footer>
+
+<div class="tip" id="tip" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>
