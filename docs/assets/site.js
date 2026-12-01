@@ -7,20 +7,22 @@
 
   /* ---------- pages and menu ---------- */
   const PAGES = [
-    { id: 'index', title: 'Home', group: 'Home' },
-    { id: 'question', title: 'The question', group: 'The study' },
-    { id: 'model', title: 'How the model works', group: 'The study' },
-    { id: 'data', title: 'The data', group: 'The study' },
-    { id: 'explorer', title: 'Explorer', group: 'Results' },
-    { id: 'trends', title: 'Over time', group: 'Results' },
-    { id: 'checks', title: 'Does it hold up?', group: 'Results' },
-    { id: 'who', title: 'Which workers?', group: 'Results' },
-    { id: 'pew', title: 'Why Pew differs', group: 'Results' },
-    { id: 'her-shoes', title: 'Step into her shoes', group: 'Simulators' },
-    { id: 'lab', title: 'What-if lab', group: 'Simulators' },
-    { id: 'limits', title: 'Limits', group: 'About' },
-    { id: 'reproduce', title: 'Reproduce it', group: 'About' },
-    { id: 'ai-use', title: 'How we used AI', group: 'About' },
+    { id: 'index', title: 'Home', group: 'Home', icon: 'i-ai' },
+    { id: 'question', title: 'The question', group: 'The study', icon: 'i-ai', art: 'study' },
+    { id: 'model', title: 'How the model works', group: 'The study', icon: 'i-link', art: 'study' },
+    { id: 'data', title: 'The data', group: 'The study', icon: 'i-data', art: 'study' },
+    { id: 'explorer', title: 'Explorer', group: 'Results', icon: 'i-scale', art: 'results' },
+    { id: 'jobs', title: 'The 40 jobs', group: 'Results', icon: 'i-grid', art: 'jobs' },
+    { id: 'trends', title: 'Over time', group: 'Results', icon: 'i-chart', art: 'results' },
+    { id: 'checks', title: 'Does it hold up?', group: 'Results', icon: 'i-shield', art: 'results' },
+    { id: 'who', title: 'Which workers?', group: 'Results', icon: 'i-cap', art: 'results' },
+    { id: 'pew', title: 'Why Pew differs', group: 'Results', icon: 'i-calendar', art: 'results' },
+    { id: 'her-shoes', title: 'Step into her shoes', group: 'Simulators', icon: 'i-woman', art: 'sim' },
+    { id: 'quiz', title: 'Guess the job', group: 'Simulators', icon: 'i-quiz', art: 'quiz' },
+    { id: 'lab', title: 'What-if lab', group: 'Simulators', icon: 'i-sim', art: 'sim' },
+    { id: 'limits', title: 'Limits', group: 'About', icon: 'i-warn', art: 'about' },
+    { id: 'reproduce', title: 'Reproduce it', group: 'About', icon: 'i-code', art: 'about' },
+    { id: 'ai-use', title: 'How we used AI', group: 'About', icon: 'i-people', art: 'about' },
   ];
   const file = (p) => (p.id === 'index' ? 'index.html' : p.id + '.html');
   const pageId = document.body.dataset.page || 'index';
@@ -59,12 +61,17 @@
       const sibs = PAGES.filter((p) => p.group === page.group);
       if (sibs.length > 1) {
         sibs.forEach((p) => {
-          const a = document.createElement('a'); a.href = file(p); a.textContent = p.title;
+          const a = document.createElement('a'); a.href = file(p);
+          a.innerHTML = `<svg aria-hidden="true"><use href="#${p.icon}"/></svg>`; a.appendChild(document.createTextNode(p.title));
           if (p.id === page.id) { a.className = 'on'; a.setAttribute('aria-current', 'page'); }
           bar.appendChild(a);
         });
       } else bar.parentElement.hidden = true;
     }
+    // page illustration
+    const art = document.querySelector('.ph-art'), hero = document.querySelector('.hero-art');
+    if (art && window.ART && window.ART[art.dataset.art || page.art]) art.innerHTML = window.ART[art.dataset.art || page.art]();
+    if (hero && window.ART) hero.innerHTML = window.ART.hero();
     // previous / next across the whole site
     const i = PAGES.indexOf(page);
     const pager = document.createElement('nav'); pager.className = 'pager wrap'; pager.setAttribute('aria-label', 'Previous and next page');
@@ -185,6 +192,10 @@
     if ($('sim-proj')) renders.push(() => simProjection(annual, T));
     if ($('sim-hist')) renders.push(() => simPower(U));
     if ($('hs-crowd')) renders.push(herShoes(occs, panel, acts));
+    if ($('jgrid')) gallery(panel, occs, acts);
+    if ($('quiz')) quiz(panel, occs);
+    if ($('quad-list')) quadrant(panel, occs);
+    if ($('fl-out')) renders.push(follow(panel, occs, U));
     renders.forEach((f) => f());
     // toggles and sliders
     const on = (sel, fn) => document.querySelectorAll(sel).forEach((i) => i.addEventListener('change', fn));
@@ -624,6 +635,296 @@
         .on('pointermove', (ev) => { const [mx] = d3.pointer(ev), q = curveCache.find((z) => z.d === Math.round(x.invert(mx))); if (q) showTip(ev, `True effect ${q.d} points a year`, [['Detected in', Math.round(q.p * 100) + '% of simulations']]); })
         .on('pointerleave', hideTip);
     }
+  }
+
+
+  /* ---------- shared: one sample occupation with its numbers ---------- */
+  function jobRecords(panel, occs) {
+    const grp = new Map(occs.map((o) => [o.occupation, o.group]));
+    return panel.filter((r) => r.in_sample === 'TRUE').map((r) => {
+      const e = (k) => +r[k], mj = window.JOBMAJOR ? window.JOBMAJOR(r.unit) : { name: '', icon: 'j-brief' };
+      return {
+        unit: r.unit, title: r.title, short: shortJob(r.title), codes: r.title.split(' + ').length,
+        pw: +r.pct_women_2022, beta: +r.beta_gpt4, e2015: e('e2015'), e2019: e('e2019'), e2022: e('e2022'), e2024: e('e2024'), e2025: e('e2025'),
+        pre: cagr(e('e2019'), e('e2015'), 4), post: cagr(e('e2025'), e('e2022'), 3),
+        group: grp.get(r.title) || '', major: mj.name, icon: mj.icon,
+      };
+    });
+  }
+  function svgIcon(id, cls) {
+    const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); if (cls) s.setAttribute('class', cls);
+    const u = document.createElementNS(NS, 'use'); u.setAttribute('href', '#' + id); s.appendChild(u); return s;
+  }
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  function spark(box, j, w, h, big) {
+    const pts = [[2015, j.e2015], [2019, j.e2019], [2022, j.e2022], [2024, j.e2024], [2025, j.e2025]];
+    const c = C(), col = j.group === 'HEM' ? c.m : j.group === 'HEF' ? c.f : c.ink;
+    const m = big ? { t: 18, r: 54, b: 26, l: 46 } : { t: 6, r: 6, b: 6, l: 6 };
+    const x = d3.scaleLinear().domain([2015, 2025]).range([m.l, w - m.r]);
+    const ext = d3.extent(pts, (p) => p[1]);
+    const y = d3.scaleLinear().domain([ext[0] * 0.92, ext[1] * 1.06]).nice().range([h - m.b, m.t]);
+    const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', `${j.short}: jobs 2015 to 2025`);
+    svg.append('rect').attr('x', x(2022.92)).attr('y', m.t).attr('width', x(2025) - x(2022.92)).attr('height', h - m.t - m.b).attr('fill', c.sand);
+    if (big) {
+      svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(w - m.l - m.r)).tickFormat((v) => fmtJobs(v))).call((g) => g.selectAll('text').attr('class', 'lbl'));
+      svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).tickValues([2015, 2019, 2022, 2025]).tickFormat(d3.format('d')));
+      svg.append('text').attr('class', 'lbl').attr('x', x(2020.5)).attr('y', m.t + 12).attr('text-anchor', 'middle').text('codes change');
+    }
+    const line = d3.line().x((p) => x(p[0])).y((p) => y(p[1]));
+    svg.append('path').datum(pts.slice(0, 2)).attr('d', line).attr('fill', 'none').attr('stroke', col).attr('stroke-width', big ? 4 : 2.5).attr('stroke-linecap', 'round');
+    svg.append('path').datum(pts.slice(1, 3)).attr('d', line).attr('fill', 'none').attr('stroke', col).attr('stroke-width', big ? 2 : 1.5).attr('stroke-dasharray', '3 4').attr('opacity', 0.6);
+    svg.append('path').datum(pts.slice(2)).attr('d', line).attr('fill', 'none').attr('stroke', col).attr('stroke-width', big ? 4 : 2.5).attr('stroke-linecap', 'round');
+    svg.append('g').selectAll('circle').data(pts).join('circle').attr('cx', (p) => x(p[0])).attr('cy', (p) => y(p[1])).attr('r', big ? 5 : 2.6).attr('fill', col);
+    if (big) svg.append('g').selectAll('text').data(pts).join('text').attr('class', 'val').attr('x', (p) => x(p[0])).attr('y', (p) => y(p[1]) - 10).attr('text-anchor', (p, i) => (i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle')).text((p) => fmtJobs(p[1]));
+  }
+  function meter(label, v, max, cls, txt) {
+    const d = el('div', 'mini');
+    const l = el('span', 'mini-l', label), b = el('b', 'mini-v', txt);
+    const bar = el('div', 'mini-bar'), i = el('i', cls); i.style.width = Math.max(2, Math.min(100, 100 * v / max)) + '%'; bar.appendChild(i);
+    d.append(l, b, bar); return d;
+  }
+
+  /* ---------- jobs gallery ---------- */
+  function gallery(panel, occs, acts) {
+    const J = jobRecords(panel, occs).filter((j) => j.group);
+    const actsBy = d3.group(acts, (a) => a.title);
+    const grid = $('jgrid'), dlg = $('jdlg');
+    function render() {
+      const f = document.querySelector('input[name=gal-f]:checked').value, sort = $('gal-sort').value, q = ($('gal-q').value || '').toLowerCase();
+      const list = J.filter((j) => (f === 'all' || j.group === f) && (!q || j.title.toLowerCase().includes(q)))
+        .sort((a, b) => (sort === 'size' ? b.e2022 - a.e2022 : sort === 'beta' ? b.beta - a.beta : sort === 'women' ? b.pw - a.pw : sort === 'post' ? b.post - a.post : a.post - b.post));
+      $('gal-n').textContent = `${list.length} of ${J.length} jobs`;
+      grid.replaceChildren();
+      list.forEach((j) => {
+        const card = el('button', 'jcard ' + (j.group === 'HEF' ? 'is-f' : 'is-m')); card.type = 'button';
+        const top = el('div', 'jc-top');
+        const ic = el('span', 'jc-ic'); ic.appendChild(svgIcon(j.icon));
+        const badge = el('span', 'jc-badge', j.group === 'HEF' ? 'Female-dominated' : 'Male-dominated');
+        top.append(ic, badge);
+        const name = el('b', 'jc-name', j.short);
+        const maj = el('span', 'jc-maj', j.major);
+        const sp = el('div', 'jc-spark');
+        const stats = el('div', 'jc-stats');
+        stats.append(meter('Women', j.pw, 100, j.pw > 50 ? 'f' : 'm', Math.round(j.pw) + '%'), meter('AI exposure', j.beta, 1, 'ai', j.beta.toFixed(2)));
+        const foot = el('div', 'jc-foot');
+        foot.append(el('span', '', fmtJobs(j.e2022) + ' jobs (2022)'), el('span', 'jc-g ' + (j.post >= 0 ? 'up' : 'down'), (j.post >= 0 ? '▲ ' : '▼ ') + fmt(j.post, 1) + '%/yr since 2022'));
+        card.append(top, name, maj, sp, stats, foot);
+        card.addEventListener('click', () => open(j));
+        grid.appendChild(card);
+        spark(sp, j, 220, 54, false);
+      });
+    }
+    function open(j) {
+      const body = $('jdlg-body'); body.replaceChildren();
+      const head = el('div', 'jd-head ' + (j.group === 'HEF' ? 'is-f' : 'is-m'));
+      const ic = el('span', 'jc-ic big'); ic.appendChild(svgIcon(j.icon));
+      const t = el('div'); t.append(el('span', 'jc-badge', j.group === 'HEF' ? 'High exposure · female-dominated' : 'High exposure · male-dominated'), el('h2', '', j.short), el('p', 'jd-maj', j.major + (j.codes > 1 ? ` · combines ${j.codes} Census occupations` : '')));
+      head.append(ic, t);
+      const cols = el('div', 'jd-cols');
+      const left = el('div', 'jd-left');
+      left.append(el('h3', '', 'Jobs, 2015–2025'));
+      const ch = el('div', 'jd-chart'); left.appendChild(ch);
+      left.appendChild(el('p', 'note', 'Shaded: after ChatGPT. Dashed: the 2019–22 stretch that includes the pandemic and the Census code change.'));
+      const right = el('div', 'jd-right');
+      const people = el('div', 'jd-people');
+      const nW = Math.round(j.pw / 10);
+      for (let i = 0; i < 10; i++) people.appendChild(icon(i < nW ? 'i-woman' : 'i-man', i < nW ? 'w' : 'mn'));
+      right.append(el('h3', '', 'Who does this job'), people, el('p', 'note', `${j.pw.toFixed(1)}% women in 2022. Each figure is 10% of workers.`));
+      const g = el('div', 'jd-nums');
+      [['Jobs in 2022', fmtJobs(j.e2022)], ['AI exposure (GPT-4 β)', j.beta.toFixed(2)], ['Growth 2015–19', fmt(j.pre, 1) + '%/yr'], ['Growth 2022–25', fmt(j.post, 1) + '%/yr']].forEach(([a, b]) => { const d = el('div'); d.append(el('span', '', a), el('b', '', b)); g.appendChild(d); });
+      right.appendChild(g);
+      cols.append(left, right);
+      const actBox = el('div', 'jd-acts');
+      actBox.appendChild(el('h3', '', 'What the work involves (O*NET)'));
+      const al = actsBy.get(j.title);
+      if (al) al.forEach((a) => {
+        const r = el('div', 'jd-act');
+        const tag = el('span', 'tag ' + a.exposure, a.exposure === 'ai' ? 'AI can do much of this' : a.exposure === 'hands' ? 'Hands-on' : 'Partly exposed');
+        r.append(el('span', 'jd-an', a.activity), tag, el('i', 'jd-imp')); r.lastChild.style.width = (100 * (+a.importance) / 5) + '%';
+        actBox.appendChild(r);
+      });
+      else actBox.appendChild(el('p', 'note', 'O*NET has no activity list for this job.'));
+      body.append(head, cols, actBox);
+      if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+      spark(ch, j, Math.max(300, ch.clientWidth || 460), 230, true);
+    }
+    $('jdlg-close').addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    document.querySelectorAll('input[name=gal-f]').forEach((i) => i.addEventListener('change', render));
+    $('gal-sort').addEventListener('change', render);
+    $('gal-q').addEventListener('input', render);
+    render();
+    return null;
+  }
+
+  /* ---------- guess-the-job quiz ---------- */
+  function quiz(panel, occs) {
+    const pool = jobRecords(panel, occs).filter((j) => j.e2022 >= 200 && j.short.length < 48);
+    const TYPES = [
+      { key: 'beta', q: 'Which job is more exposed to AI?', unit: (v) => v.toFixed(2), min: 0.2, lab: 'AI exposure score', max: 1 },
+      { key: 'pw', q: 'Which job has a higher share of women?', unit: (v) => v.toFixed(0) + '%', min: 25, lab: 'women, 2022', max: 100 },
+      { key: 'post', q: 'Which job grew faster after ChatGPT (2022–25)?', unit: (v) => fmt(v, 1) + '%/yr', min: 3, lab: 'yearly growth 2022–25', max: null },
+    ];
+    const box = $('quiz');
+    let R, round, score, streak, best, answered, cur, history;
+    function start() { R = rng(Math.floor(Math.random() * 1e9)); round = 0; score = 0; streak = 0; best = 0; history = []; next(); }
+    function pick() {
+      const T = TYPES[round % 3];
+      for (let k = 0; k < 400; k++) {
+        const a = pool[Math.floor(R() * pool.length)], b = pool[Math.floor(R() * pool.length)];
+        if (a === b || Math.abs(a[T.key] - b[T.key]) < T.min) continue;
+        if (history.some((h) => h.includes(a.title) || h.includes(b.title))) continue;
+        history.push([a.title, b.title]); return { T, a, b };
+      }
+      return { T, a: pool[0], b: pool[1] };
+    }
+    function next() {
+      if (round >= 10) return end();
+      cur = pick(); answered = false; round++;
+      box.replaceChildren();
+      const hud = el('div', 'qz-hud');
+      const dots = el('div', 'qz-dots'); for (let i = 1; i <= 10; i++) dots.appendChild(el('i', i < round ? (okList[i - 1] ? 'ok' : 'no') : i === round ? 'now' : ''));
+      hud.append(el('span', 'qz-round', `Round ${round} of 10`), dots, el('span', 'qz-score', `Score ${score} · streak ${streak}`));
+      const q = el('h2', 'qz-q', cur.T.q);
+      const cards = el('div', 'qz-cards');
+      [cur.a, cur.b].forEach((j, i) => {
+        const c = el('button', 'qz-card'); c.type = 'button';
+        const ic = el('span', 'jc-ic big'); ic.appendChild(svgIcon(j.icon));
+        c.append(ic, el('b', 'qz-name', j.short), el('span', 'qz-maj', `${j.major} · ${fmtJobs(j.e2022)} jobs`));
+        const rv = el('div', 'qz-reveal'); c.appendChild(rv);
+        c.addEventListener('click', () => answer(i));
+        cards.appendChild(c);
+        if (i === 0) cards.appendChild(el('div', 'qz-vs', 'VS'));
+      });
+      const fb = el('div', 'qz-fb'); fb.id = 'qz-fb';
+      box.append(hud, q, cards, fb);
+    }
+    const okList = [];
+    function answer(i) {
+      if (answered) return; answered = true;
+      const { T, a, b } = cur, win = a[T.key] > b[T.key] ? 0 : 1, ok = i === win;
+      okList[round - 1] = ok;
+      if (ok) { score++; streak++; best = Math.max(best, streak); } else streak = 0;
+      const cards = box.querySelectorAll('.qz-card');
+      const vals = [a[T.key], b[T.key]], mx = T.max || Math.max(...vals.map(Math.abs)) * 1.1;
+      cards.forEach((c, k) => {
+        c.disabled = true; c.classList.add(k === win ? 'win' : 'lose'); if (k === i) c.classList.add('picked');
+        const rv = c.querySelector('.qz-reveal');
+        const bar = el('div', 'qz-bar'), fill = el('i', T.key === 'post' && vals[k] < 0 ? 'neg' : ''); bar.appendChild(fill);
+        rv.append(el('b', 'qz-val', T.unit(vals[k])), el('span', 'qz-lab', T.lab), bar);
+        requestAnimationFrame(() => { fill.style.width = Math.max(3, 100 * Math.abs(vals[k]) / mx) + '%'; });
+      });
+      const fb = $('qz-fb'); fb.replaceChildren();
+      fb.className = 'qz-fb ' + (ok ? 'ok' : 'no');
+      const msg = ok ? (streak >= 3 ? `Correct! ${streak} in a row.` : 'Correct!') : 'Not this time.';
+      const fact = T.key === 'beta' ? `${(win ? b : a).short} scores ${(win ? b : a).beta.toFixed(2)} on the GPT-4 exposure scale, where 0 means AI can't speed up any of its tasks and 1 means all of them${(win ? b : a).beta >= 0.511 ? '. That is high enough for the study’s high-exposure group' : ''}.`
+        : T.key === 'pw' ? `${(win ? b : a).short}: ${Math.round((win ? b : a).pw)}% women. ${(win ? a : b).short}: ${Math.round((win ? a : b).pw)}%.`
+        : `${(win ? b : a).short} grew ${fmt((win ? b : a).post, 1)}% a year from 2022 to 2025.`;
+      const nb = el('button', 'btn', round >= 10 ? 'See your score' : 'Next round →'); nb.type = 'button'; nb.addEventListener('click', next);
+      fb.append(el('b', '', msg), el('span', '', fact), nb);
+      box.querySelector('.qz-score').textContent = `Score ${score} · streak ${streak}`;
+      nb.focus({ preventScroll: true });
+    }
+    function end() {
+      box.replaceChildren();
+      const card = el('div', 'qz-end');
+      const rank = score >= 9 ? 'Labor-market oracle' : score >= 7 ? 'Data detective' : score >= 5 ? 'Sharp guesser' : 'Fresh eyes';
+      const most = pool.reduce((m, j) => (j.beta > m.beta ? j : m)), least = pool.reduce((m, j) => (j.beta < m.beta ? j : m));
+      const again = el('button', 'btn', 'Play again'); again.type = 'button'; again.addEventListener('click', () => { okList.length = 0; start(); });
+      const ex = el('a', 'btn ghost', 'Explore all 40 exposed jobs'); ex.href = 'jobs.html';
+      card.append(el('span', 'qz-badge', rank), el('h2', '', `You scored ${score} out of 10`), el('p', '', `Best streak: ${best}. Of the jobs in this quiz, the most exposed to AI is ${most.short.toLowerCase()} (${most.beta.toFixed(2)}) and the least is ${least.short.toLowerCase()} (${least.beta.toFixed(2)}).`));
+      const row = el('div', 'hero-cta'); row.append(again, ex); card.appendChild(row);
+      box.appendChild(card);
+    }
+    start();
+    return null;
+  }
+
+  /* ---------- question page: clickable quadrant ---------- */
+  function quadrant(panel, occs) {
+    const J = jobRecords(panel, occs);
+    const cut = d3.quantile(J.map((j) => j.beta).sort(d3.ascending), 0.75);
+    const cells = {
+      HEF: { t: 'High exposure, female-dominated', f: (j) => j.beta >= cut && j.pw > 70 },
+      HEM: { t: 'High exposure, male-dominated', f: (j) => j.beta >= cut && j.pw < 30 },
+      LF: { t: 'Lower exposure, female-dominated', f: (j) => j.beta < cut && j.pw > 70 },
+      LM: { t: 'Lower exposure, male-dominated', f: (j) => j.beta < cut && j.pw < 30 },
+    };
+    const out = $('quad-list');
+    function show(k) {
+      document.querySelectorAll('.quad-cell').forEach((c) => { const on = c.dataset.cell === k; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); });
+      const list = J.filter(cells[k].f).sort((a, b) => b.e2022 - a.e2022);
+      out.replaceChildren();
+      out.append(el('h3', '', `${cells[k].t}: ${list.length} occupations, ${fmtJobs(d3.sum(list, (j) => j.e2022))} jobs in 2022`));
+      const ul = el('div', 'ql-items');
+      list.slice(0, 8).forEach((j) => {
+        const it = el('div', 'ql-item'); const ic = el('span', 'jc-ic'); ic.appendChild(svgIcon(j.icon));
+        const tx = el('div'); tx.append(el('b', '', j.short), el('span', '', `${fmtJobs(j.e2022)} jobs · ${Math.round(j.pw)}% women · exposure ${j.beta.toFixed(2)}`));
+        it.append(ic, tx); ul.appendChild(it);
+      });
+      out.appendChild(ul);
+      if (list.length > 8) out.appendChild(el('p', 'note', `Showing the 8 largest. ${k === 'HEF' || k === 'HEM' ? 'See them all in the jobs gallery.' : ''}`));
+    }
+    document.querySelectorAll('.quad-cell').forEach((c) => {
+      c.addEventListener('click', () => show(c.dataset.cell));
+    });
+    show('HEF');
+    return null;
+  }
+
+  /* ---------- model page: follow one job through the six steps ---------- */
+  function follow(panel, occs, U) {
+    const J = jobRecords(panel, occs).filter((j) => j.group).sort((a, b) => b.e2022 - a.e2022);
+    const sel = $('fl-job');
+    J.forEach((j) => sel.appendChild(new Option(`${j.short} (${j.group})`, j.title)));
+    const base = gapEstimate(specUnits(U, DEF).high);
+    const tabs = [...document.querySelectorAll('.fl-tab')];
+    let step = 0;
+    function draw() {
+      const j = J.find((x) => x.title === sel.value), c = C(), out = $('fl-out');
+      tabs.forEach((t, i) => { t.classList.toggle('on', i === step); t.setAttribute('aria-selected', i === step); });
+      out.replaceChildren();
+      const cap = el('p', 'fl-cap'), viz = el('div', 'fl-viz');
+      out.append(viz, cap);
+      const W = Math.max(280, out.clientWidth || 600);
+      if (step === 0) {
+        cap.textContent = `BLS counts ${fmtJobs(j.e2022)} ${j.short.toLowerCase()} jobs in 2022. We use five years of the table: 2015 and 2019 before ChatGPT, 2022, 2024 and 2025 after.`;
+        spark(viz, j, Math.min(W, 640), 220, true);
+      } else if (step === 1) {
+        const parts = j.title.split(' + ');
+        cap.textContent = parts.length > 1 ? `The 2018 code change split or merged these occupations, so we combine ${parts.length} Census occupations into one unit that means the same thing in 2015 and 2025.` : 'This occupation kept the same meaning across the 2018 code change, so it stays a unit on its own.';
+        const wrap = el('div', 'fl-parts'); parts.forEach((p) => { const d = el('span', 'fl-part', p); wrap.appendChild(d); }); viz.appendChild(wrap);
+      } else if (step === 2) {
+        cap.textContent = `GPT-4 rated this job's tasks at ${j.beta.toFixed(2)}. The cutoff for high exposure is 0.511, the top quarter of all ${U.length} occupations, so it ${j.beta >= 0.511 ? 'counts as highly exposed' : 'does not'}.`;
+        const g = el('div', 'fl-gauge'); const tr = el('div', 'fl-track'); const cutm = el('i', 'fl-cut'); cutm.style.left = '51.1%'; const dot = el('b', 'fl-dot', j.beta.toFixed(2)); dot.style.left = (j.beta * 100) + '%';
+        tr.append(cutm, dot); g.append(tr, el('div', 'fl-scale', '0 · not exposed'), el('div', 'fl-scale r', '1 · fully exposed')); viz.appendChild(g);
+      } else if (step === 3) {
+        cap.textContent = `${j.pw.toFixed(1)}% of workers were women in 2022, so this is a ${j.pw > 70 ? 'female' : 'male'}-dominated job (more than 70% or fewer than 30% women).`;
+        const pp = el('div', 'jd-people big'); const nW = Math.round(j.pw / 5);
+        for (let i = 0; i < 20; i++) pp.appendChild(icon(i < nW ? 'i-woman' : 'i-man', i < nW ? 'w' : 'mn'));
+        viz.appendChild(pp);
+      } else if (step === 4) {
+        cap.textContent = `Average yearly growth was ${fmt(j.pre, 1)}% before ChatGPT and ${fmt(j.post, 1)}% after, a change of ${fmt(j.post - j.pre, 1)} points a year.`;
+        const row = el('div', 'fl-growth');
+        [['2015–19', j.pre], ['2022–25', j.post]].forEach(([t, v]) => { const d = el('div', 'fl-g ' + (v >= 0 ? 'up' : 'down')); d.append(el('span', '', t), el('b', '', (v >= 0 ? '▲ ' : '▼ ') + fmt(v, 1) + '%')); row.appendChild(d); });
+        const arrow = el('div', 'fl-delta', `${fmt(j.post - j.pre, 1)} pts`); row.insertBefore(arrow, row.lastChild); viz.appendChild(row);
+      } else {
+        const g = j.group === 'HEF' ? 'F' : 'M', avg = base.est[g].mean, d = j.post - j.pre;
+        cap.textContent = `Its change (${fmt(d, 1)}) joins the ${g === 'F' ? 'female' : 'male'}-dominated average, weighted by jobs: ${fmt(avg, 2)}. Female-dominated ${fmt(base.est.F.mean, 2)} minus male-dominated ${fmt(base.est.M.mean, 2)} gives the gap, ${fmt(base.gap, 2)} points a year.`;
+        const row = el('div', 'f-row');
+        [['c-f', 'Female-dominated change', fmt(base.est.F.mean)], ['op', '−'], ['c-m', 'Male-dominated change', fmt(base.est.M.mean)], ['op', '='], ['f-gap', 'Gap', fmt(base.gap)]].forEach(([k, a, b]) => {
+          if (k === 'op') { row.appendChild(el('div', 'f-op', a)); return; }
+          const d = el('div', 'f-box ' + k + ((g === 'F' && k === 'c-f') || (g === 'M' && k === 'c-m') ? ' hl' : '')); d.append(el('span', '', a), el('b', '', b)); row.appendChild(d);
+        });
+        viz.appendChild(row);
+      }
+    }
+    tabs.forEach((t, i) => t.addEventListener('click', () => { step = i; draw(); }));
+    $('fl-prev').addEventListener('click', () => { step = Math.max(0, step - 1); draw(); });
+    $('fl-next').addEventListener('click', () => { step = Math.min(5, step + 1); draw(); });
+    sel.addEventListener('change', draw);
+    draw();
+    return draw;
   }
 
   /* ---------- Step into her shoes ---------- */

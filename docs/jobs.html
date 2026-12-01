@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The 40 jobs · Exposed</title>
+<meta name="description" content="Every high-exposure job in the study, with its numbers, trend and daily work.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=IBM+Plex+Mono:wght@500;600;700&family=Public+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/site.css?v=2026-12-02">
+</head>
+<body data-page="jobs">
+<header class="site-header" id="site-header">
+  <div class="bar1"><div class="wrap"><a class="brand" href="index.html">Exposed</a>
+    <nav class="groups" aria-label="Site"><a href="index.html">Home</a><a href="question.html">The study</a><a href="explorer.html">Results</a><a href="her-shoes.html">Simulators</a><a href="limits.html">About</a></nav></div></div>
+  <nav class="bar2" aria-label="Pages in this part"><div class="wrap"></div></nav>
+</header>
+<main>
+<section class="page-head"><div class="wrap"><div class="ph-text">
+  <p class="eyebrow">Results · 2 of 6</p>
+  <h1><svg class="h-i"><use href="#i-grid"/></svg>The 40 jobs</h1>
+  <p class="sub">Every high-exposure job in the study: 21 female-dominated and 19 male-dominated. Filter, sort, and click any card to open its numbers, trend and daily work.</p>
+</div><div class="ph-art"></div></div></section>
+<section class="page-body"><div class="wrap">
+<div class="gal-bar">
+  <div class="chips" role="radiogroup" aria-label="Show jobs"><label><input type="radio" name="gal-f" value="all" checked><span>All 40</span></label><label><input type="radio" name="gal-f" value="HEF"><span>Female-dominated</span></label><label><input type="radio" name="gal-f" value="HEM"><span>Male-dominated</span></label></div>
+  <select id="gal-sort" aria-label="Sort jobs"><option value="size">Largest first</option><option value="beta">Most exposed to AI</option><option value="women">Most women</option><option value="post">Fastest growth since 2022</option><option value="postd">Steepest decline since 2022</option></select>
+  <input type="search" id="gal-q" placeholder="Search jobs" aria-label="Search jobs">
+  <span class="gal-n" id="gal-n"></span>
+</div>
+<div class="jgrid" id="jgrid"></div>
+<p class="note">Sparklines show jobs in 2015, 2019, 2022, 2024 and 2025 (BLS). The dashed piece spans the pandemic and the 2018 Census code change; the shaded part is after ChatGPT.</p>
+<dialog class="jdlg" id="jdlg" aria-label="Job details"><div class="jdlg-in"><button type="button" class="jdlg-close" id="jdlg-close" aria-label="Close">×</button><div id="jdlg-body"></div></div></dialog>
+</div></section>
+</main>
+<footer class="foot"><div class="wrap">POLISCI 158 · Reed Marthers &amp; Yashita Singh · Data: BLS, U.S. Census Bureau, Eloundou et al. (2024), IPUMS CPS, O*NET · <a href="https://github.com/yashitas4/AI-Policy">Code on GitHub</a></div></footer>
+<div class="tip" id="tip" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="assets/art.js?v=2026-12-02"></script>
+<script src="assets/site.js?v=2026-12-02"></script>
+</body>
+</html>
