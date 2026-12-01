@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How the model works · Exposed</title>
+<meta name="description" content="Six steps from government employment tables to one number.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500;600;700&family=Source+Sans+3:wght@400;600;700;800;900&family=Source+Serif+4:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="model">
+<header class="site-header" id="site-header">
+  <div class="bar1"><div class="wrap"><a class="brand" href="index.html">Exposed</a>
+    <nav class="groups" aria-label="Site"><a href="index.html">Home</a><a href="question.html">The study</a><a href="explorer.html">Results</a><a href="her-shoes.html">Simulators</a><a href="limits.html">About</a></nav></div></div>
+  <nav class="bar2" aria-label="Pages in this part"><div class="wrap"></div></nav>
+</header>
+<main>
+<section class="page-head"><div class="wrap">
+  <p class="eyebrow">The study · 2 of 3</p>
+  <h1><svg class="h-i"><use href="#i-link"/></svg>How the model works</h1>
+  <p class="sub">Six steps turn government employment tables into one number: the gap.</p>
+</div></section>
+<section class="page-body"><div class="wrap">
+
+<ol class="steps">
+  <li><svg><use href="#i-data"/></svg><b>Count jobs</b><span>BLS publishes employment and the share of women for about 560 occupations every year (CPS Table 11).</span></li>
+  <li><svg><use href="#i-link"/></svg><b>Line up occupations</b><span>The Census changed its occupation codes in 2020. We group codes that split or merged so each occupation means the same thing before and after: <span data-num="n_units_sample">—</span> occupations.</span></li>
+  <li><svg><use href="#i-ai"/></svg><b>Score AI exposure</b><span>Eloundou et al. (2024) rated how much GPT-4 could speed up each occupation's tasks. The top 25% (score ≥ 0.511) count as highly exposed.</span></li>
+  <li><svg><use href="#i-woman"/></svg><b>Sort by gender</b><span>Female-dominated: more than 70% women in 2022. Male-dominated: fewer than 30%. Everything else is mixed.</span></li>
+  <li><svg><use href="#i-calendar"/></svg><b>Measure growth</b><span>Average yearly employment growth before ChatGPT (2015–19) and after (2022–25). The pandemic years are left out.</span></li>
+  <li><svg><use href="#i-scale"/></svg><b>Compare the change</b><span>How much each group's growth changed, then female-dominated minus male-dominated. Bigger occupations count more.</span></li>
+</ol>
+<div class="formula">
+  <div class="f-title">The gap, with the paper's numbers</div>
+  <div class="f-row">
+    <div class="f-box c-f"><span>Female-dominated change</span><b id="f-dF">—</b><em>after minus before, points a year</em></div>
+    <div class="f-op">−</div>
+    <div class="f-box c-m"><span>Male-dominated change</span><b id="f-dM">—</b><em>after minus before, points a year</em></div>
+    <div class="f-op">=</div>
+    <div class="f-box f-gap"><span>Gap</span><b data-num="main_gap">—</b><em>positive favors female-dominated jobs</em></div>
+  </div>
+  <p class="f-note">Each change is an average over occupations, weighted by 2022 employment. The 95% interval (<span data-num="main_ci_lo">—</span> to <span data-num="main_ci_hi">—</span>) uses robust (HC1) standard errors. This is a descriptive comparison, a difference in differences, not proof that AI caused anything.</p>
+</div>
+
+</div></section>
+
+</main>
+<footer class="foot"><div class="wrap">POLISCI 158 · Reed Marthers &amp; Yashita Singh · Data: BLS, U.S. Census Bureau, Eloundou et al. (2024), IPUMS CPS, O*NET · <a href="https://github.com/yashitas4/AI-Policy">Code on GitHub</a></div></footer>
+<div class="tip" id="tip" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

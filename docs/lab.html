@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What-if lab · Exposed</title>
+<meta name="description" content="Project jobs to 2030 and test whether our data could detect an AI effect.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500;600;700&family=Source+Sans+3:wght@400;600;700;800;900&family=Source+Serif+4:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="lab">
+<header class="site-header" id="site-header">
+  <div class="bar1"><div class="wrap"><a class="brand" href="index.html">Exposed</a>
+    <nav class="groups" aria-label="Site"><a href="index.html">Home</a><a href="question.html">The study</a><a href="explorer.html">Results</a><a href="her-shoes.html">Simulators</a><a href="limits.html">About</a></nav></div></div>
+  <nav class="bar2" aria-label="Pages in this part"><div class="wrap"></div></nav>
+</header>
+<main>
+<section class="page-head"><div class="wrap">
+  <p class="eyebrow">Simulators · 2 of 2</p>
+  <h1><svg class="h-i"><use href="#i-sim"/></svg>What-if lab</h1>
+  <p class="sub">Two experiments built on our data. Both are illustrations, not forecasts.</p>
+</div></section>
+<section class="page-body"><div class="wrap">
+
+<div class="sim-grid">
+  <div class="chart-card">
+    <div class="cc-head"><h3>A. What if AI starts cutting jobs?</h3></div>
+    <p class="note">Start from each group's real 2022–25 growth, then add an AI effect that ramps up from 2026. See how many jobs each group would have by 2030.</p>
+    <div class="controls inline">
+      <div class="ctl"><label for="s-f"><svg class="ci"><use href="#i-woman"/></svg>AI effect on female-dominated jobs: <output id="s-f-o">-2.0</output> pts/yr</label><input type="range" id="s-f" min="-6" max="2" step="0.5" value="-2" class="r-f"></div>
+      <div class="ctl"><label for="s-m"><svg class="ci"><use href="#i-man"/></svg>AI effect on male-dominated jobs: <output id="s-m-o">-1.0</output> pts/yr</label><input type="range" id="s-m" min="-6" max="2" step="0.5" value="-1" class="r-m"></div>
+      <div class="ctl"><label for="s-r"><svg class="ci"><use href="#i-ai"/></svg>Years for AI to reach full effect: <output id="s-r-o">3</output></label><input type="range" id="s-r" min="1" max="5" step="1" value="3" class="r-ai"></div>
+    </div>
+    <div class="chart" id="sim-proj" role="img" aria-label="Projected employment to 2030 with and without the AI effect"></div>
+    <div class="sim-out" id="sim-proj-out"></div>
+  </div>
+  <div class="chart-card">
+    <div class="cc-head"><h3>B. Would our data have noticed?</h3></div>
+    <p class="note">Pretend AI really did cut female-dominated exposed jobs' growth by some amount. We rebuild the data 400 times with that effect built in (resampling occupations) and check how often our method detects it.</p>
+    <div class="controls inline"><div class="ctl"><label for="s-d"><svg class="ci"><use href="#i-ai"/></svg>True AI hit to female-dominated jobs: <output id="s-d-o">3.0</output> pts/yr</label><input type="range" id="s-d" min="0" max="10" step="0.5" value="3" class="r-ai"></div></div>
+    <div class="sim-power"><div class="sp-n"><span id="sim-pow">—</span><small>of simulated studies detect it</small></div><div class="chart" id="sim-hist" role="img" aria-label="Histogram of simulated gap estimates"></div></div>
+    <div class="chart small" id="sim-curve" role="img" aria-label="Detection rate by size of the true effect"></div>
+    <p class="note">Detected means the 95% interval is entirely below zero. With 40 occupations, our design reliably catches only effects of about <b id="sim-mde">—</b> points a year or more.</p>
+  </div>
+</div>
+
+</div></section>
+
+</main>
+<footer class="foot"><div class="wrap">POLISCI 158 · Reed Marthers &amp; Yashita Singh · Data: BLS, U.S. Census Bureau, Eloundou et al. (2024), IPUMS CPS, O*NET · <a href="https://github.com/yashitas4/AI-Policy">Code on GitHub</a></div></footer>
+<div class="tip" id="tip" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

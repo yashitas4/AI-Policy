@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Explorer · Exposed</title>
+<meta name="description" content="Change the model's settings and re-run the estimate in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500;600;700&family=Source+Sans+3:wght@400;600;700;800;900&family=Source+Serif+4:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="explorer">
+<header class="site-header" id="site-header">
+  <div class="bar1"><div class="wrap"><a class="brand" href="index.html">Exposed</a>
+    <nav class="groups" aria-label="Site"><a href="index.html">Home</a><a href="question.html">The study</a><a href="explorer.html">Results</a><a href="her-shoes.html">Simulators</a><a href="limits.html">About</a></nav></div></div>
+  <nav class="bar2" aria-label="Pages in this part"><div class="wrap"></div></nav>
+</header>
+<main>
+<section class="page-head"><div class="wrap">
+  <p class="eyebrow">Results · 1 of 5</p>
+  <h1><svg class="h-i"><use href="#i-scale"/></svg>Explorer: change the model yourself</h1>
+  <p class="sub">Every slider re-runs the estimate in your browser on all 309 occupations. At the starting settings it reproduces the paper exactly.</p>
+</div></section>
+<section class="page-body"><div class="wrap">
+
+<div class="explorer">
+  <form class="controls" id="ex-form" aria-label="Model settings" onsubmit="return false">
+    <div class="ctl"><label for="ex-cut">High exposure: top <output id="ex-cut-o">25</output>% of occupations</label><input type="range" id="ex-cut" min="5" max="50" step="5" value="25"><small>Score cutoff: <output id="ex-cut-b">—</output></small></div>
+    <div class="ctl"><label for="ex-f">Female-dominated: more than <output id="ex-f-o">70</output>% women</label><input type="range" id="ex-f" min="55" max="90" step="5" value="70" class="r-f"></div>
+    <div class="ctl"><label for="ex-m">Male-dominated: fewer than <output id="ex-m-o">30</output>% women</label><input type="range" id="ex-m" min="10" max="45" step="5" value="30" class="r-m"></div>
+    <div class="ctl"><span class="ctl-l">Exposure rated by</span><div class="seg" role="radiogroup" aria-label="Exposure rater"><label><input type="radio" name="ex-rater" value="gpt" checked><span>GPT-4</span></label><label><input type="radio" name="ex-rater" value="human"><span>Humans</span></label></div></div>
+    <div class="ctl"><span class="ctl-l">Weight occupations by</span><div class="seg" role="radiogroup" aria-label="Weighting"><label><input type="radio" name="ex-w" value="emp" checked><span>2022 jobs</span></label><label><input type="radio" name="ex-w" value="eq"><span>Equally</span></label></div></div>
+    <div class="ctl"><span class="ctl-l">After-ChatGPT period ends</span><div class="seg" role="radiogroup" aria-label="Post period end"><label><input type="radio" name="ex-end" value="2025" checked><span>2025</span></label><label><input type="radio" name="ex-end" value="2024"><span>2024</span></label></div></div>
+    <button type="button" class="btn small ghost" id="ex-reset">Reset to the paper's settings</button>
+  </form>
+  <div class="ex-out">
+    <div class="ex-result" id="ex-result">
+      <div class="ex-big"><span id="ex-gap">—</span><small>points a year</small></div>
+      <div class="ex-meta"><div><span>95% interval</span><b id="ex-ci">—</b></div><div><span>p-value</span><b id="ex-p">—</b></div><div><span class="c-f">HEF occupations</span><b id="ex-nf">—</b></div><div><span class="c-m">HEM occupations</span><b id="ex-nm">—</b></div></div>
+      <p class="ex-verdict" id="ex-verdict">—</p>
+    </div>
+    <div class="ex-bars" id="ex-bars" role="img" aria-label="Average yearly growth before and after ChatGPT for the two groups"></div>
+  </div>
+</div>
+<div class="chart-card">
+  <div class="cc-head"><h3>Every occupation, by AI exposure and share of women</h3><div class="legend"><span><i class="sw f"></i>HEF</span><span><i class="sw m"></i>HEM</span><span><i class="sw n"></i>Not in either group</span><span>Dot size = 2022 jobs</span></div></div>
+  <div class="chart" id="ex-scatter" role="img" aria-label="Scatter plot of occupations by exposure score and percent women, with the current group boundaries"></div>
+  <p class="note">Hover or tap a dot for the occupation. Shaded corners are the two high-exposure groups under the current settings.</p>
+</div>
+
+</div></section>
+
+</main>
+<footer class="foot"><div class="wrap">POLISCI 158 · Reed Marthers &amp; Yashita Singh · Data: BLS, U.S. Census Bureau, Eloundou et al. (2024), IPUMS CPS, O*NET · <a href="https://github.com/yashitas4/AI-Policy">Code on GitHub</a></div></footer>
+<div class="tip" id="tip" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

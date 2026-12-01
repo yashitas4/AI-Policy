@@ -45,10 +45,11 @@ Scripts 05–10, 12, 14 and 15 also add rows to `output/numbers.csv`.
 
 ## Website (`docs/`)
 
-`docs/` is an interactive website for the project, served by GitHub Pages. It has a section for each part of the analysis, an explorer whose sliders re-run the main estimate in the browser on all 309 occupations, and an AI simulator.
+`docs/` is an interactive website for the project, served by GitHub Pages. It has 14 separate pages (`index.html`, `question.html`, `explorer.html`, `her-shoes.html` and so on), grouped in the menu as Home, The study, Results, Simulators and About. `docs/assets/site.js` builds the menu and previous/next links and draws each page's charts.
 
 - **Explorer:** change the exposure cutoff, the gender thresholds, the exposure rater, the weights and the end year. At the paper's settings it reproduces the main gap exactly (+2.45, 95% CI −1.70 to +6.60, p = 0.244), and the rater and end-year switches reproduce Checks 1 and 3.
-- **AI simulator:** (A) projects jobs to 2030 under an AI effect you choose, starting from each group's 2022–25 growth; (B) builds an AI effect into resampled data and shows how often the method detects it. Both are illustrations, not forecasts.
+- **Step into her shoes:** pick a woman's high-exposure job and play year by year (2026–2035) as AI spreads through her workplace: 100 coworkers, sized by the job's real share of women, are shown working, working with AI, losing the job or moving to a new one, next to a man's high-exposure job under the same rules. Each job's exposure, size and 2022–25 trend are real; the adoption, replacement and retraining rules are illustrative and listed on the page.
+- **What-if lab:** (A) projects jobs to 2030 under an AI effect you choose, starting from each group's 2022–25 growth; (B) builds an AI effect into resampled data and shows how often the method detects it. Both are illustrations, not forecasts.
 - **Data:** the site reads only `docs/data/`, which `R/17_site_data.R` copies from `output/` and `data/derived/panel_units.csv`. Rerun the pipeline and push to update it.
 
 **Turn it on (once):** on GitHub, open the repository's Settings → Pages, set Source to "Deploy from a branch", pick `main` and the `/docs` folder, and save. The site appears at `https://yashitas4.github.io/AI-Policy/` within a few minutes.

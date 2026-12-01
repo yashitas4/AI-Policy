@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How we used AI · Exposed</title>
+<meta name="description" content="How AI was used in this project and how the work was checked.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500;600;700&family=Source+Sans+3:wght@400;600;700;800;900&family=Source+Serif+4:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="ai-use">
+<header class="site-header" id="site-header">
+  <div class="bar1"><div class="wrap"><a class="brand" href="index.html">Exposed</a>
+    <nav class="groups" aria-label="Site"><a href="index.html">Home</a><a href="question.html">The study</a><a href="explorer.html">Results</a><a href="her-shoes.html">Simulators</a><a href="limits.html">About</a></nav></div></div>
+  <nav class="bar2" aria-label="Pages in this part"><div class="wrap"></div></nav>
+</header>
+<main>
+<section class="page-head"><div class="wrap">
+  <p class="eyebrow">About · 3 of 3</p>
+  <h1><svg class="h-i"><use href="#i-ai"/></svg>How we used AI</h1>
+  <p class="sub">We used Claude, an AI model made by Anthropic, through its Claude Code tool as a coding and research assistant throughout this project.</p>
+</div></section>
+<section class="page-body"><div class="wrap">
+
+<div class="ai-grid">
+  <div class="ai-card"><svg><use href="#i-code"/></svg><h3>What the AI did</h3><ul>
+    <li><b>Code and data.</b> Wrote the R pipeline (scripts 00–17) that matches occupations across the 2018 Census code change and builds the panel from BLS, Census, Eloundou et al., IPUMS and O*NET data. Transcribed some years of BLS Table 11 from bls.gov, because BLS blocks automated downloads.</li>
+    <li><b>Analysis.</b> Ran the main estimate, the five robustness checks, the age, education and degree splits, and the comparison with Pew Research Center.</li>
+    <li><b>Outputs.</b> Made the figures and this website, including its simulators, and helped draft and edit our wording.</li>
+    <li><b>Review.</b> Checked each claim in our literature review against the original source in a separate fact-checking pass, and reviewed our draft like a referee. That review led to corrections, including how we described units and intervals.</li></ul></div>
+  <div class="ai-card"><svg><use href="#i-people"/></svg><h3>What we did</h3><ul>
+    <li>Chose the research question and the design.</li>
+    <li>Set the pass/fail standard for each robustness check before it was run.</li>
+    <li>Decided what to report and how to interpret it.</li>
+    <li>Are responsible for the final content, including any errors.</li></ul></div>
+  <div class="ai-card"><svg><use href="#i-shield"/></svg><h3>How we checked it</h3><ul>
+    <li>Every number we cite comes from one file, <code>output/numbers.csv</code>, which records the script that produced it.</li>
+    <li>The full pipeline reruns from a fresh copy of the repository and reproduces every output exactly.</li>
+    <li>The explorer on this site re-runs the main estimate in your browser and matches the paper.</li></ul></div>
+  <div class="ai-card"><svg><use href="#i-warn"/></svg><h3>What's still open</h3><ul>
+    <li>The 2015–2021 and 2023 Table 11 values were transcribed from the BLS website and haven't been hand-checked yet. 2022 matches BLS in every row, 2024 was spot-checked, and 2025 is the official BLS file.</li>
+    <li>AI-written code and text can contain errors that these checks wouldn't catch.</li></ul></div>
+</div>
+
+</div></section>
+
+</main>
+<footer class="foot"><div class="wrap">POLISCI 158 · Reed Marthers &amp; Yashita Singh · Data: BLS, U.S. Census Bureau, Eloundou et al. (2024), IPUMS CPS, O*NET · <a href="https://github.com/yashitas4/AI-Policy">Code on GitHub</a></div></footer>
+<div class="tip" id="tip" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

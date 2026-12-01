@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Which workers? · Exposed</title>
+<meta name="description" content="The gap by age and by college degree.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500;600;700&family=Source+Sans+3:wght@400;600;700;800;900&family=Source+Serif+4:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="who">
+<header class="site-header" id="site-header">
+  <div class="bar1"><div class="wrap"><a class="brand" href="index.html">Exposed</a>
+    <nav class="groups" aria-label="Site"><a href="index.html">Home</a><a href="question.html">The study</a><a href="explorer.html">Results</a><a href="her-shoes.html">Simulators</a><a href="limits.html">About</a></nav></div></div>
+  <nav class="bar2" aria-label="Pages in this part"><div class="wrap"></div></nav>
+</header>
+<main>
+<section class="page-head"><div class="wrap">
+  <p class="eyebrow">Results · 4 of 5</p>
+  <h1><svg class="h-i"><use href="#i-cap"/></svg>Which workers?</h1>
+  <p class="sub">IPUMS microdata split each group by age and by education. Each card shows growth before and after ChatGPT.</p>
+</div></section>
+<section class="page-body"><div class="wrap">
+
+<div class="seg big" role="radiogroup" aria-label="Split by"><label><input type="radio" name="who-mode" value="age" checked><span>By age</span></label><label><input type="radio" name="who-mode" value="deg"><span>By degree</span></label></div>
+<div class="legend"><span><i class="sw f"></i>Female-dominated jobs (HEF)</span><span><i class="sw m"></i>Male-dominated jobs (HEM)</span></div>
+<div class="slopes" id="slopes"></div>
+<div class="takeaway"><svg><use href="#i-cap"/></svg><div><b>Ages 26–34 stand out</b>It's the only group whose gap is statistically significant (<span data-num="age2634_gap">—</span>, bootstrap interval <span data-num="age2634_boot_lo">—</span> to <span data-num="age2634_boot_hi">—</span>), and there it's because male-dominated jobs slowed, not because female-dominated jobs grew fast.</div></div>
+
+</div></section>
+
+</main>
+<footer class="foot"><div class="wrap">POLISCI 158 · Reed Marthers &amp; Yashita Singh · Data: BLS, U.S. Census Bureau, Eloundou et al. (2024), IPUMS CPS, O*NET · <a href="https://github.com/yashitas4/AI-Policy">Code on GitHub</a></div></footer>
+<div class="tip" id="tip" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

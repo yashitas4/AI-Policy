@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The data · Exposed</title>
+<meta name="description" content="Six public data sources, what each adds, and how far each has been checked.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500;600;700&family=Source+Sans+3:wght@400;600;700;800;900&family=Source+Serif+4:wght@700&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="data">
+<header class="site-header" id="site-header">
+  <div class="bar1"><div class="wrap"><a class="brand" href="index.html">Exposed</a>
+    <nav class="groups" aria-label="Site"><a href="index.html">Home</a><a href="question.html">The study</a><a href="explorer.html">Results</a><a href="her-shoes.html">Simulators</a><a href="limits.html">About</a></nav></div></div>
+  <nav class="bar2" aria-label="Pages in this part"><div class="wrap"></div></nav>
+</header>
+<main>
+<section class="page-head"><div class="wrap">
+  <p class="eyebrow">The study · 3 of 3</p>
+  <h1><svg class="h-i"><use href="#i-data"/></svg>The data, set by set</h1>
+  <p class="sub">Six public sources. Each card says what the source adds and how far it has been checked.</p>
+</div></section>
+<section class="page-body"><div class="wrap">
+
+<div class="cards">
+  <article class="dcard"><div class="dc-top"><svg><use href="#i-data"/></svg><span class="pill warn">Partly checked</span></div><h3>BLS CPS Table 11</h3><p class="dc-src">Bureau of Labor Statistics, Current Population Survey</p><p>Employment and % women for every detailed occupation, 2015–2025. This is the backbone: every growth rate comes from it.</p><dl><dt>Size</dt><dd>564–595 occupation rows a year</dd><dt>Used in</dt><dd>All main results</dd><dt>Checked</dt><dd>2022 matches BLS in every row; 2024 spot-checked; 2025 is the official file. Other years were copied from BLS web pages and not yet hand-checked.</dd></dl></article>
+  <article class="dcard"><div class="dc-top"><svg><use href="#i-link"/></svg><span class="pill">As published</span></div><h3>Census occupation crosswalk</h3><p class="dc-src">U.S. Census Bureau, 2010 → 2018 codes</p><p>Maps old occupation codes to new ones, so 2015–19 can be compared with 2022–25.</p><dl><dt>Result</dt><dd><span data-num="n_units_complete">—</span> comparable occupations, <span data-num="n_units_sample">—</span> in the sample</dd><dt>Used in</dt><dd>Building the panel</dd></dl></article>
+  <article class="dcard"><div class="dc-top"><svg><use href="#i-ai"/></svg><span class="pill">As published</span></div><h3>AI exposure scores</h3><p class="dc-src">Eloundou, Manning, Mishkin &amp; Rock (2024), <em>Science</em></p><p>For 923 occupations, how much of the work GPT-4 could speed up, rated by GPT-4 and by human annotators.</p><dl><dt>Measure used</dt><dd>GPT-4 β; human β in Check 1</dd><dt>Used in</dt><dd>Defining high exposure</dd></dl></article>
+  <article class="dcard"><div class="dc-top"><svg><use href="#i-cap"/></svg><span class="pill ok">Verified</span></div><h3>BLS education by occupation</h3><p class="dc-src">BLS Employment Projections, Table 5.3</p><p>Share of each occupation's workers with a bachelor's degree, to split college from non-college occupations.</p><dl><dt>Size</dt><dd>832 occupations</dd><dt>Checked</dt><dd>Matches the BLS web table in every row</dd></dl></article>
+  <article class="dcard"><div class="dc-top"><svg><use href="#i-woman"/></svg><span class="pill ok">Checked against Table 11</span></div><h3>IPUMS CPS microdata</h3><p class="dc-src">IPUMS CPS, University of Minnesota</p><p>Individual survey responses with age, sex and education, so the gap can be split by worker. Totals track Table 11 at r = 0.9999.</p><dl><dt>Size</dt><dd>18.6 million person records, Jan 2015 – Sep 2026</dd><dt>Used in</dt><dd>Age and degree splits; Pew comparison</dd></dl></article>
+  <article class="dcard"><div class="dc-top"><svg><use href="#i-chart"/></svg><span class="pill">Index rebuilt</span></div><h3>O*NET work activities</h3><p class="dc-src">O*NET 30.3, U.S. Department of Labor</p><p>How important 41 work activities are in 894 occupations. Used only to rebuild Pew Research Center's exposure index.</p><dl><dt>Used in</dt><dd>Pew comparison</dd><dt>Checked</dt><dd>Pew doesn't publish its scores, so the rebuild can't be compared directly</dd></dl></article>
+</div>
+
+</div></section>
+
+</main>
+<footer class="foot"><div class="wrap">POLISCI 158 · Reed Marthers &amp; Yashita Singh · Data: BLS, U.S. Census Bureau, Eloundou et al. (2024), IPUMS CPS, O*NET · <a href="https://github.com/yashitas4/AI-Policy">Code on GitHub</a></div></footer>
+<div class="tip" id="tip" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,38 +1,123 @@
 /* Exposed: interactive site for the AI-exposure gender-gap project.
-   Reads the CSVs in docs/data/ (copied from the R pipeline by R/17_site_data.R). */
+   Every page loads this script. It builds the menu, fills numbers from docs/data/numbers.csv,
+   and draws whichever charts and simulators that page contains.
+   Data: docs/data/*.csv, copied from the R pipeline by R/17_site_data.R. */
 (() => {
   'use strict';
 
+  /* ---------- pages and menu ---------- */
+  const PAGES = [
+    { id: 'index', title: 'Home', group: 'Home' },
+    { id: 'question', title: 'The question', group: 'The study' },
+    { id: 'model', title: 'How the model works', group: 'The study' },
+    { id: 'data', title: 'The data', group: 'The study' },
+    { id: 'explorer', title: 'Explorer', group: 'Results' },
+    { id: 'trends', title: 'Over time', group: 'Results' },
+    { id: 'checks', title: 'Does it hold up?', group: 'Results' },
+    { id: 'who', title: 'Which workers?', group: 'Results' },
+    { id: 'pew', title: 'Why Pew differs', group: 'Results' },
+    { id: 'her-shoes', title: 'Step into her shoes', group: 'Simulators' },
+    { id: 'lab', title: 'What-if lab', group: 'Simulators' },
+    { id: 'limits', title: 'Limits', group: 'About' },
+    { id: 'reproduce', title: 'Reproduce it', group: 'About' },
+    { id: 'ai-use', title: 'How we used AI', group: 'About' },
+  ];
+  const file = (p) => (p.id === 'index' ? 'index.html' : p.id + '.html');
+  const pageId = document.body.dataset.page || 'index';
+  const page = PAGES.find((p) => p.id === pageId) || PAGES[0];
+
+  /* ---------- icons (one sprite, used everywhere with <use href="#…">) ---------- */
+  const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-woman" viewBox="0 0 24 32"><circle cx="12" cy="6" r="5"/><path d="M12 12c-3.2 0-5.2 1.9-6 4.6L3 27h5.2l.8 5h6l.8-5H21l-3-10.4c-.8-2.7-2.8-4.6-6-4.6z"/></symbol>
+  <symbol id="i-man" viewBox="0 0 24 32"><circle cx="12" cy="6" r="5"/><path d="M6.5 12h11a3 3 0 0 1 3 3v8h-3.3v9h-3.9v-8h-2.6v8H6.8v-9H3.5v-8a3 3 0 0 1 3-3z"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 32 32"><path d="M9 4v3M14 4v3M18 4v3M23 4v3M9 25v3M14 25v3M18 25v3M23 25v3M4 9h3M4 14h3M4 18h3M4 23h3M25 9h3M25 14h3M25 18h3M25 23h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><rect x="7" y="7" width="18" height="18" rx="3"/><text x="16" y="20.2" text-anchor="middle" font-family="Source Sans 3, sans-serif" font-weight="900" font-size="9" style="fill:var(--chip-text,#fff)">AI</text></symbol>
+  <symbol id="i-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M5 21h14M4 7h16M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-sim" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 9v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="8" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="8" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 15.5c.9-.6 1.9-1 3-1 2.8 0 5 2.2 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>`;
+  document.body.insertAdjacentHTML('afterbegin', SPRITE);
+
+  function buildMenu() {
+    const brand = document.querySelector('.brand');
+    if (brand) brand.innerHTML = '<svg aria-hidden="true"><use href="#i-ai"/></svg><span>Exposed</span><small>AI &amp; gendered jobs</small>';
+    document.querySelectorAll('.groups a').forEach((a) => {
+      const g = PAGES.find((p) => file(p) === a.getAttribute('href'));
+      const on = g && g.group === page.group;
+      a.classList.toggle('on', !!on);
+      if (on) a.setAttribute('aria-current', 'true');
+    });
+    const bar = document.querySelector('.bar2 .wrap');
+    if (bar) {
+      const sibs = PAGES.filter((p) => p.group === page.group);
+      if (sibs.length > 1) {
+        sibs.forEach((p) => {
+          const a = document.createElement('a'); a.href = file(p); a.textContent = p.title;
+          if (p.id === page.id) { a.className = 'on'; a.setAttribute('aria-current', 'page'); }
+          bar.appendChild(a);
+        });
+      } else bar.parentElement.hidden = true;
+    }
+    // previous / next across the whole site
+    const i = PAGES.indexOf(page);
+    const pager = document.createElement('nav'); pager.className = 'pager wrap'; pager.setAttribute('aria-label', 'Previous and next page');
+    [[i - 1, 'prev', '← Previous'], [i + 1, 'next', 'Next →']].forEach(([j, cls, lab]) => {
+      if (j < 0 || j >= PAGES.length) { pager.appendChild(document.createElement('span')); return; }
+      const a = document.createElement('a'); a.href = file(PAGES[j]); a.className = cls;
+      const s = document.createElement('small'); s.textContent = lab;
+      const b = document.createElement('b'); b.textContent = PAGES[j].title;
+      a.append(s, b); pager.appendChild(a);
+    });
+    document.querySelector('main').appendChild(pager);
+  }
+  buildMenu();
+
+  /* ---------- helpers ---------- */
+  const $ = (id) => document.getElementById(id);
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  const C = () => ({ f: css('--f'), m: css('--m'), ai: css('--ai'), n: css('--neutral'), ink: css('--ink'), muted: css('--muted'), line: css('--line'), panel: css('--panel'), fSoft: css('--f-soft'), mSoft: css('--m-soft'), aiSoft: css('--ai-soft'), bad: css('--bad'), ok: css('--ok') });
+  const C = () => ({ f: css('--f'), m: css('--m'), mb: css('--m-bright'), ai: css('--ai'), n: css('--neutral'), ink: css('--ink'), muted: css('--muted'), line: css('--line'), panel: css('--panel'), fSoft: css('--f-soft'), mSoft: css('--m-soft'), sand: css('--sand'), cardinal: css('--cardinal') });
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fmt = (v, d = 2) => (!isFinite(v) ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d));
   const fmtP = (p) => (!isFinite(p) ? '—' : p < 0.001 ? '< 0.001' : p.toFixed(3));
   const fmtJobs = (k) => (k >= 1000 ? (k / 1000).toFixed(2) + 'M' : Math.round(k) + 'k');
   const cagr = (e1, e0, yrs) => 100 * (Math.pow(e1 / e0, 1 / yrs) - 1);
+  const NS = 'http://www.w3.org/2000/svg';
+  function icon(name, cls) {
+    const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 32'); s.setAttribute('aria-hidden', 'true');
+    if (cls) s.setAttribute('class', cls);
+    const u = document.createElementNS(NS, 'use'); u.setAttribute('href', '#' + name); s.appendChild(u);
+    return s;
+  }
 
   /* ---------- tooltip ---------- */
-  const tipEl = document.getElementById('tip');
+  const tipEl = $('tip');
   function showTip(ev, title, lines) {
+    if (!tipEl) return;
     tipEl.replaceChildren();
     const b = document.createElement('b'); b.textContent = title; tipEl.appendChild(b);
     lines.forEach(([k, v]) => {
       const d = document.createElement('div');
       if (k) { const s = document.createElement('span'); s.className = 'tk'; s.textContent = k + ' '; d.appendChild(s); }
-      d.appendChild(document.createTextNode(v));
-      tipEl.appendChild(d);
+      d.appendChild(document.createTextNode(v)); tipEl.appendChild(d);
     });
     tipEl.hidden = false;
     const x = ev.clientX, y = ev.clientY, w = tipEl.offsetWidth, h = tipEl.offsetHeight;
     tipEl.style.left = Math.min(window.innerWidth - w - 8, Math.max(8, x + 14)) + 'px';
     tipEl.style.top = (y - h - 12 < 8 ? y + 16 : y - h - 12) + 'px';
   }
-  const hideTip = () => { tipEl.hidden = true; };
+  const hideTip = () => { if (tipEl) tipEl.hidden = true; };
   window.addEventListener('scroll', hideTip, { passive: true });
 
   /* ---------- statistics: t distribution for HC1 intervals and p-values ---------- */
   function betacf(a, b, x) {
-    let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap;
+    const qab = a + b, qap = a + 1, qam = a - 1; let c = 1, d = 1 - qab * x / qap;
     if (Math.abs(d) < 1e-30) d = 1e-30; d = 1 / d; let h = d;
     for (let m = 1; m <= 200; m++) {
       const m2 = 2 * m;
@@ -46,250 +131,189 @@
   }
   function lgamma(z) {
     const g = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
-    let x = z, y = z, t = x + 5.5; t -= (x + 0.5) * Math.log(t); let s = 1.000000000190015;
+    let y = z, t = z + 5.5; t -= (z + 0.5) * Math.log(t); let s = 1.000000000190015;
     for (const c of g) s += c / ++y;
-    return -t + Math.log(2.5066282746310005 * s / x);
+    return -t + Math.log(2.5066282746310005 * s / z);
   }
   function ibeta(x, a, b) {
     if (x <= 0) return 0; if (x >= 1) return 1;
     const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
     return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
   }
-  const tPval = (t, df) => ibeta(df / (df + t * t), df / 2, 0.5); // two-sided
-  function tCrit(df) { // 97.5% quantile by bisection on the CDF
+  const tPval = (t, df) => ibeta(df / (df + t * t), df / 2, 0.5);
+  const tCache = {};
+  function tCrit(df) {
+    if (tCache[df]) return tCache[df];
     let lo = 1.9, hi = 15;
     for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (tPval(mid, df) > 0.05) lo = mid; else hi = mid; }
-    return (lo + hi) / 2;
+    return (tCache[df] = (lo + hi) / 2);
   }
 
   /* Weighted regression of the change in growth on group dummies (F, M, mixed), HC1 errors.
-     With only group dummies, coefficients are weighted group means and the F - M contrast
-     is their difference; this reproduces R/02_analysis_and_checks.R exactly. */
+     With only group dummies, coefficients are weighted group means and F - M is their
+     difference; this reproduces R/02_analysis_and_checks.R exactly. */
   function gapEstimate(units) {
     const groups = d3.group(units, (u) => u.g);
-    const n = units.length, k = groups.size;
-    const est = {};
+    const n = units.length, k = groups.size, est = {};
     for (const [g, us] of groups) {
       const sw = d3.sum(us, (u) => u.w);
       const mean = d3.sum(us, (u) => u.w * u.d) / sw;
-      const meat = d3.sum(us, (u) => (u.w * (u.d - mean)) ** 2);
-      est[g] = { mean, varRaw: meat / (sw * sw), n: us.length, pre: d3.sum(us, (u) => u.w * u.pre) / sw, post: d3.sum(us, (u) => u.w * u.post) / sw };
+      est[g] = { mean, varRaw: d3.sum(us, (u) => (u.w * (u.d - mean)) ** 2) / (sw * sw), n: us.length, pre: d3.sum(us, (u) => u.w * u.pre) / sw, post: d3.sum(us, (u) => u.w * u.post) / sw };
     }
     if (!est.F || !est.M || n - k < 1) return null;
-    const adj = n / (n - k);
-    const gap = est.F.mean - est.M.mean;
-    const se = Math.sqrt((est.F.varRaw + est.M.varRaw) * adj);
-    const df = n - k;
-    return { gap, se, df, est, nF: est.F.n, nM: est.M.n };
+    return { gap: est.F.mean - est.M.mean, se: Math.sqrt((est.F.varRaw + est.M.varRaw) * n / (n - k)), df: n - k, est, nF: est.F.n, nM: est.M.n };
   }
-
-  /* ---------- seeded random numbers, so simulations are repeatable ---------- */
   function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-  /* ---------- load ---------- */
-  const files = ['numbers', 'panel_units', 'annual_gap', 'annual_gap_ci', 'age_gap', 'ipums_education_gap', 'group_trends_baseline'];
-  Promise.all(files.map((f) => d3.csv(`data/${f}.csv`))).then(([numbers, panel, annual, annualCi, age, deg, trends]) => {
+  /* ---------- load data, then draw whatever this page has ---------- */
+  const files = ['numbers', 'panel_units', 'annual_gap', 'annual_gap_ci', 'age_gap', 'ipums_education_gap', 'group_trends_baseline', 'hef_hem_occupations'];
+  Promise.all(files.map((f) => d3.csv(`data/${f}.csv`))).then(([numbers, panel, annual, annualCi, age, deg, trends, occs]) => {
     const N = {};
     numbers.forEach((r) => { N[r.name] = { v: +r.value, d: r.display }; });
-    const S = { N, panel, annual, annualCi, age, deg, trends };
     fillNumbers(N);
-    pictogram(trends);
     const U = buildUnits(panel);
-    const T = trendLookup(trends);
-    const ex = explorer(U, N);
-    const renders = [ex.render, () => empChart(annual), () => gapChart(annualCi), () => forest(N), () => slopes(age, deg), () => pewRows(N), () => simProjection(annual, T), () => simPower(U, true)];
-    hookups(renders);
-    setupPages(renders);
+    const T = {}; trends.forEach((r) => { T[r.exposure + r.gender] = r; });
+    const renders = [];
+    if ($('pict-f')) renders.push(() => pictogram(T));
+    if ($('f-dF')) formula(U);
+    if ($('ex-form')) renders.push(explorer(U, N));
+    if ($('emp-chart')) renders.push(() => empChart(annual));
+    if ($('gap-chart')) renders.push(() => gapChart(annualCi));
+    if ($('forest')) renders.push(() => forest(N));
+    if ($('slopes')) renders.push(() => slopes(age, deg));
+    if ($('pewrows')) renders.push(() => pewRows(N));
+    if ($('sim-proj')) renders.push(() => simProjection(annual, T));
+    if ($('sim-hist')) renders.push(() => simPower(U));
+    if ($('hs-crowd')) renders.push(herShoes(occs, panel));
+    renders.forEach((f) => f());
+    // toggles and sliders
+    const on = (sel, fn) => document.querySelectorAll(sel).forEach((i) => i.addEventListener('change', fn));
+    on('input[name=emp-mode]', () => empChart(annual));
+    on('input[name=gap-mode]', () => gapChart(annualCi));
+    on('input[name=fx]', () => forest(N));
+    on('input[name=who-mode]', () => slopes(age, deg));
+    ['s-f', 's-m', 's-r'].forEach((id) => { if ($(id)) $(id).addEventListener('input', () => simProjection(annual, T)); });
+    if ($('s-d')) { let t; $('s-d').addEventListener('input', () => { $('s-d-o').value = (+$('s-d').value).toFixed(1); clearTimeout(t); t = setTimeout(() => simPower(U), 60); }); }
+    countUp();
     let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => renders.forEach((f) => f()), 150); });
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => renders.forEach((f) => f()));
   }).catch((err) => {
-    document.querySelectorAll('.chart, .forest, .slopes, .pewrows, .ex-bars').forEach((el) => { el.textContent = 'The data files didn’t load. If you opened this page from your computer, serve the docs/ folder (for example: python3 -m http.server) instead of opening the file directly.'; });
+    document.querySelectorAll('.chart, .forest, .slopes, .pewrows, .ex-bars, .crowd').forEach((el) => { el.textContent = 'The data files didn’t load. If you opened this page from your computer, serve the docs/ folder (python3 -m http.server --directory docs) instead of opening the file directly.'; });
     console.error(err);
   });
 
   function fillNumbers(N) {
     document.querySelectorAll('[data-num]').forEach((el) => {
       const r = N[el.dataset.num];
-      el.textContent = r ? r.d.replace(/^-/, '−').replace(/ -/g, ' −') : '—';
+      el.textContent = r ? r.d.replace(/^-/, '−') : '—';
     });
   }
-
-  function trendLookup(trends) {
-    const t = {};
-    trends.forEach((r) => { t[r.exposure + r.gender] = r; });
-    return t;
-  }
-
-  /* ---------- hero pictogram ---------- */
-  function pictogram(trends) {
-    const t = trendLookup(trends);
-    [['F', 'pict-f', 'i-woman', 'f'], ['M', 'pict-m', 'i-man', 'm']].forEach(([g, id, icon, cls]) => {
-      const k = +t['high' + g].emp_post_end; // thousands, 2025
-      const el = document.getElementById(id); el.classList.add(cls);
-      el.replaceChildren();
-      const units = k / 500;
-      for (let i = 0; i < Math.ceil(units); i++) {
-        const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        s.setAttribute('viewBox', '0 0 24 32'); s.setAttribute('aria-hidden', 'true');
-        if (i + 1 > units) s.classList.add('part');
-        const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + icon); s.appendChild(u);
-        el.appendChild(s);
-      }
-      document.getElementById(id + '-n').textContent = fmtJobs(k) + ' jobs';
-    });
-  }
-
-  /* ---------- pages: each top-menu section is its own page ---------- */
-  function setupPages(renders) {
-    const sections = [...document.querySelectorAll('main > section[id]')];
-    const ids = sections.map((s) => s.id);
-    const links = [...document.querySelectorAll('.nav nav a')];
-    const title = (s) => (s.id === 'overview' ? 'Overview' : s.querySelector('h2').textContent.trim());
-    // Previous / next links at the foot of every page.
-    sections.forEach((s, i) => {
-      const pager = document.createElement('nav'); pager.className = 'pager wrap'; pager.setAttribute('aria-label', 'Page');
-      const mk = (j, cls, label) => {
-        if (j < 0 || j >= sections.length) { const sp = document.createElement('span'); pager.appendChild(sp); return; }
-        const a = document.createElement('a'); a.href = '#' + ids[j]; a.className = cls;
-        const small = document.createElement('small'); small.textContent = label;
-        const b = document.createElement('b'); b.textContent = title(sections[j]);
-        a.append(small, b); pager.appendChild(a);
+  function countUp() {
+    if (reduceMotion) return;
+    document.querySelectorAll('[data-count]').forEach((el) => {
+      const final = el.textContent, m = final.match(/^([+−-]?)([\d,]+)(?:\.(\d+))?$/);
+      if (!m) return;
+      const target = +m[2].replace(/,/g, '') + (m[3] ? +('0.' + m[3]) : 0), dec = m[3] ? m[3].length : 0;
+      const t0 = performance.now(), dur = 1100;
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+        el.textContent = p < 1 ? m[1] + (target * e).toFixed(dec) : final;
+        if (p < 1) requestAnimationFrame(step);
       };
-      mk(i - 1, 'prev', '← Previous'); mk(i + 1, 'next', 'Next →');
-      s.appendChild(pager);
+      requestAnimationFrame(step);
     });
-    document.body.classList.add('paged');
-    function show() {
-      const h = decodeURIComponent(location.hash.slice(1));
-      let id = ids.includes(h) ? h : 'overview';
-      if (!ids.includes(h) && h) { const el = document.getElementById(h); const sec = el && el.closest('main > section[id]'); if (sec) id = sec.id; }
-      sections.forEach((s) => { s.hidden = s.id !== id; });
-      links.forEach((a) => {
-        const on = a.getAttribute('href') === '#' + id;
-        a.classList.toggle('on', on);
-        if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-        if (on) a.scrollIntoView({ block: 'nearest', inline: 'center' });
-      });
-      window.scrollTo(0, 0);
-      hideTip();
-      renders.forEach((f) => f()); // charts are sized from their now-visible containers
-      const sec = document.getElementById(id);
-      document.title = (id === 'overview' ? '' : title(sec) + ' · ') + 'Exposed: AI and Gendered Jobs';
-    }
-    window.addEventListener('hashchange', show);
-    show();
   }
 
-  /* ---------- units for the explorer ---------- */
+  /* ---------- home pictogram ---------- */
+  function pictogram(T) {
+    [['F', 'pict-f', 'i-woman', 'f'], ['M', 'pict-m', 'i-man', 'm']].forEach(([g, id, ic, cls]) => {
+      const k = +T['high' + g].emp_post_end, el = $(id);
+      el.classList.add(cls); el.replaceChildren();
+      const units = k / 500;
+      for (let i = 0; i < Math.ceil(units); i++) el.appendChild(icon(ic, i + 1 > units ? 'part' : ''));
+      $(id + '-n').textContent = fmtJobs(k) + ' jobs';
+    });
+  }
+
+  /* ---------- units ---------- */
   function buildUnits(panel) {
     return panel.filter((r) => r.in_sample === 'TRUE').map((r) => {
       const e = (k) => +r[k];
-      return {
-        title: r.title, pw: +r.pct_women_2022, bg: +r.beta_gpt4, bh: +r.beta_human, e2022: e('e2022'),
-        pre: cagr(e('e2019'), e('e2015'), 4), post25: cagr(e('e2025'), e('e2022'), 3), post24: cagr(e('e2024'), e('e2022'), 2),
-        e2015: e('e2015'), e2025: e('e2025'),
-      };
+      return { title: r.title, pw: +r.pct_women_2022, bg: +r.beta_gpt4, bh: +r.beta_human, e2022: e('e2022'),
+        pre: cagr(e('e2019'), e('e2015'), 4), post25: cagr(e('e2025'), e('e2022'), 3), post24: cagr(e('e2024'), e('e2022'), 2) };
     });
   }
-
+  const DEF = { top: 25, f: 70, m: 30, rater: 'gpt', weight: 'emp', end: '2025' };
   function specUnits(U, s) {
     const key = s.rater === 'human' ? 'bh' : 'bg';
     const cut = d3.quantile(U.map((u) => u[key]).sort(d3.ascending), 1 - s.top / 100);
     const all = U.map((u) => {
-      const post = s.end === '2024' ? u.post24 : u.post25;
-      const hi = u[key] >= cut;
+      const post = s.end === '2024' ? u.post24 : u.post25, hi = u[key] >= cut;
       const g = u.pw > s.f ? 'F' : u.pw < s.m ? 'M' : 'N';
       return { ...u, x: u[key], hi, g, grp: hi ? (g === 'F' ? 'HEF' : g === 'M' ? 'HEM' : 'HN') : 'low', post, d: post - u.pre, w: s.weight === 'eq' ? 1 : u.e2022 };
     });
     return { cut, all, high: all.filter((u) => u.hi) };
   }
+  function formula(U) {
+    const r = gapEstimate(specUnits(U, DEF).high);
+    $('f-dF').textContent = fmt(r.est.F.mean); $('f-dM').textContent = fmt(r.est.M.mean);
+  }
 
   /* ---------- explorer ---------- */
   function explorer(U, N) {
-    const $ = (id) => document.getElementById(id);
-    const DEF = { top: 25, f: 70, m: 30, rater: 'gpt', weight: 'emp', end: '2025' };
     const read = () => ({
       top: +$('ex-cut').value, f: +$('ex-f').value, m: +$('ex-m').value,
       rater: document.querySelector('input[name=ex-rater]:checked').value,
       weight: document.querySelector('input[name=ex-w]:checked').value,
       end: document.querySelector('input[name=ex-end]:checked').value,
     });
-    // Worked formula in the model section, from the paper's settings.
-    const base = gapEstimate(specUnits(U, DEF).high);
-    $('f-dF').textContent = fmt(base.est.F.mean);
-    $('f-dM').textContent = fmt(base.est.M.mean);
-
     function render() {
       const s = read();
       $('ex-cut-o').value = s.top; $('ex-f-o').value = s.f; $('ex-m-o').value = s.m;
       const sp = specUnits(U, s);
       $('ex-cut-b').value = sp.cut.toFixed(3) + (s.rater === 'human' ? ' (human β)' : ' (GPT-4 β)');
-      const r = gapEstimate(sp.high);
+      const r = gapEstimate(sp.high), v = $('ex-verdict');
       const isDef = Object.keys(DEF).every((k) => String(DEF[k]) === String(s[k]));
-      const v = $('ex-verdict');
       if (!r) {
         ['ex-gap', 'ex-ci', 'ex-p'].forEach((id) => { $(id).textContent = '—'; });
         $('ex-nf').textContent = sp.high.filter((u) => u.g === 'F').length; $('ex-nm').textContent = sp.high.filter((u) => u.g === 'M').length;
         v.className = 'ex-verdict'; v.textContent = 'One of the groups is empty under these settings, so there is no gap to estimate.';
-        bars(null); scatter(sp, s); return;
+        $('ex-bars').replaceChildren(); scatter(sp, s); return;
       }
       const tc = tCrit(r.df), lo = r.gap - tc * r.se, hi = r.gap + tc * r.se, p = tPval(Math.abs(r.gap / r.se), r.df);
-      $('ex-gap').textContent = fmt(r.gap);
-      $('ex-gap').style.color = r.gap > 0 ? css('--f') : css('--m');
-      $('ex-ci').textContent = `${fmt(lo)} to ${fmt(hi)}`;
-      $('ex-p').textContent = fmtP(p);
+      $('ex-gap').textContent = fmt(r.gap); $('ex-gap').style.color = r.gap > 0 ? css('--f') : css('--m');
+      $('ex-ci').textContent = `${fmt(lo)} to ${fmt(hi)}`; $('ex-p').textContent = fmtP(p);
       $('ex-nf').textContent = r.nF; $('ex-nm').textContent = r.nM;
-      if (isDef) {
-        v.className = 'ex-verdict match';
-        v.textContent = `These are the paper's settings. The estimate matches the paper (${N.main_gap.d}, 95% CI ${N.main_ci_lo.d} to ${N.main_ci_hi.d}).`;
-      } else if (r.nF < 5 || r.nM < 5) {
-        v.className = 'ex-verdict'; v.textContent = `Only ${Math.min(r.nF, r.nM)} occupations in one group. Treat this estimate with caution.`;
-      } else if (lo > 0) {
-        v.className = 'ex-verdict'; v.textContent = 'The interval is above zero: under these settings, female-dominated exposed jobs did measurably better than male-dominated ones after ChatGPT.';
-      } else if (hi < 0) {
-        v.className = 'ex-verdict'; v.textContent = 'The interval is below zero: under these settings, female-dominated exposed jobs did measurably worse than male-dominated ones after ChatGPT.';
-      } else {
-        v.className = 'ex-verdict'; v.textContent = 'The interval includes zero: under these settings there is no clear difference between the two groups.';
-      }
-      bars(r, s);
-      scatter(sp, s);
+      if (isDef) { v.className = 'ex-verdict match'; v.textContent = `These are the paper's settings, and the estimate matches the paper: ${N.main_gap.d}, 95% interval ${N.main_ci_lo.d.replace('-', '−')} to ${N.main_ci_hi.d}.`; }
+      else if (r.nF < 5 || r.nM < 5) { v.className = 'ex-verdict'; v.textContent = `Only ${Math.min(r.nF, r.nM)} occupations in one group. Treat this estimate with caution.`; }
+      else if (lo > 0) { v.className = 'ex-verdict'; v.textContent = 'The interval is above zero: under these settings, female-dominated exposed jobs did measurably better than male-dominated ones after ChatGPT.'; }
+      else if (hi < 0) { v.className = 'ex-verdict'; v.textContent = 'The interval is below zero: under these settings, female-dominated exposed jobs did measurably worse than male-dominated ones after ChatGPT.'; }
+      else { v.className = 'ex-verdict'; v.textContent = 'The interval includes zero: under these settings there is no clear difference between the two groups.'; }
+      bars(r, s); scatter(sp, s);
     }
-
     function bars(r, s) {
       const el = $('ex-bars'); el.replaceChildren();
-      if (!r) return;
-      const c = C(), W = Math.max(240, el.clientWidth - 32), H = 200, m = { t: 26, r: 8, b: 40, l: 40 };
-      const data = [
-        { g: 'F', lab: 'Female-dominated', k: 'pre', v: r.est.F.pre }, { g: 'F', lab: 'Female-dominated', k: 'post', v: r.est.F.post },
-        { g: 'M', lab: 'Male-dominated', k: 'pre', v: r.est.M.pre }, { g: 'M', lab: 'Male-dominated', k: 'post', v: r.est.M.post },
-      ];
+      const c = C(), W = Math.max(260, el.clientWidth - 32), H = 210, m = { t: 28, r: 8, b: 44, l: 42 };
+      const data = [{ g: 'F', k: 'pre', v: r.est.F.pre }, { g: 'F', k: 'post', v: r.est.F.post }, { g: 'M', k: 'pre', v: r.est.M.pre }, { g: 'M', k: 'post', v: r.est.M.post }];
       const x0 = d3.scaleBand().domain(['F', 'M']).range([m.l, W - m.r]).padding(0.25);
       const x1 = d3.scaleBand().domain(['pre', 'post']).range([0, x0.bandwidth()]).padding(0.12);
       const ext = d3.extent(data, (d) => d.v);
       const y = d3.scaleLinear().domain([Math.min(0, ext[0]), Math.max(0, ext[1])]).nice().range([H - m.b, m.t]);
       const svg = d3.select(el).append('svg').attr('width', W).attr('height', H);
-      svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat((v) => v + '%'))
-        .call((g) => g.selectAll('text').attr('class', 'lbl'));
-      svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', c.muted);
+      svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat((v) => v + '%')).call((g) => g.selectAll('text').attr('class', 'lbl'));
+      svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', c.ink);
       const g = svg.append('g').selectAll('g').data(data).join('g').attr('transform', (d) => `translate(${x0(d.g) + x1(d.k)},0)`);
-      g.append('rect').attr('width', x1.bandwidth()).attr('rx', 4)
-        .attr('y', (d) => y(Math.max(0, d.v))).attr('height', (d) => Math.abs(y(d.v) - y(0)))
-        .attr('fill', (d) => (d.g === 'F' ? c.f : c.m)).attr('fill-opacity', (d) => (d.k === 'pre' ? 0.4 : 1));
-      g.append('text').attr('class', 'val').attr('x', x1.bandwidth() / 2).attr('text-anchor', 'middle')
-        .attr('y', (d) => (d.v >= 0 ? y(d.v) - 6 : y(d.v) + 14)).text((d) => fmt(d.v, 1) + '%');
-      g.append('text').attr('class', 'lbl').attr('x', x1.bandwidth() / 2).attr('text-anchor', 'middle').attr('y', H - m.b + 16)
-        .text((d) => (d.k === 'pre' ? '2015–19' : s.end === '2024' ? '2022–24' : '2022–25'));
-      svg.selectAll('.glab').data(['F', 'M']).join('text').attr('class', 'lbl').attr('font-weight', 600)
-        .attr('x', (d) => x0(d) + x0.bandwidth() / 2).attr('y', H - 6).attr('text-anchor', 'middle').attr('fill', (d) => (d === 'F' ? c.f : c.m))
+      g.append('rect').attr('width', x1.bandwidth()).attr('rx', 4).attr('y', (d) => y(Math.max(0, d.v))).attr('height', (d) => Math.abs(y(d.v) - y(0)))
+        .attr('fill', (d) => (d.g === 'F' ? c.f : c.m)).attr('fill-opacity', (d) => (d.k === 'pre' ? 0.35 : 1));
+      g.append('text').attr('class', 'val').attr('x', x1.bandwidth() / 2).attr('text-anchor', 'middle').attr('y', (d) => (d.v >= 0 ? y(d.v) - 6 : y(d.v) + 15)).text((d) => fmt(d.v, 1) + '%');
+      g.append('text').attr('class', 'lbl').attr('x', x1.bandwidth() / 2).attr('text-anchor', 'middle').attr('y', H - m.b + 17).text((d) => (d.k === 'pre' ? '2015–19' : s.end === '2024' ? '2022–24' : '2022–25'));
+      svg.selectAll('.glab').data(['F', 'M']).join('text').attr('class', 'lbl').attr('font-weight', 800).attr('x', (d) => x0(d) + x0.bandwidth() / 2).attr('y', H - 6).attr('text-anchor', 'middle').attr('fill', (d) => (d === 'F' ? c.f : c.m))
         .text((d) => (d === 'F' ? 'Female-dominated (HEF)' : 'Male-dominated (HEM)'));
-      svg.append('text').attr('class', 'lbl').attr('x', m.l).attr('y', 12).text('Average yearly growth of occupations, weighted');
+      svg.append('text').attr('class', 'lbl').attr('x', m.l).attr('y', 13).text('Average yearly growth of occupations, weighted');
     }
-
     function scatter(sp, s) {
       const el = $('ex-scatter'); el.replaceChildren();
-      const c = C(), W = Math.max(300, el.clientWidth), H = Math.max(340, Math.min(460, W * 0.55)), m = { t: 16, r: 16, b: 44, l: 48 };
-      const x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]);
-      const y = d3.scaleLinear().domain([0, 100]).range([H - m.b, m.t]);
+      const c = C(), W = Math.max(300, el.clientWidth), H = Math.max(340, Math.min(480, W * 0.55)), m = { t: 16, r: 16, b: 46, l: 50 };
+      const x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, 100]).range([H - m.b, m.t]);
       const r = d3.scaleSqrt().domain([0, d3.max(sp.all, (u) => u.e2022)]).range([1.5, W < 500 ? 10 : 16]);
       const svg = d3.select(el).append('svg').attr('width', W).attr('height', H);
       svg.append('rect').attr('x', x(sp.cut)).attr('y', y(100)).attr('width', x(1) - x(sp.cut)).attr('height', y(s.f) - y(100)).attr('fill', c.fSoft);
@@ -298,22 +322,18 @@
       svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 500 ? 5 : 10));
       svg.append('text').attr('class', 'lbl').attr('x', (m.l + W - m.r) / 2).attr('y', H - 6).attr('text-anchor', 'middle').text(`AI exposure score (${s.rater === 'human' ? 'human' : 'GPT-4'} β) →`);
       svg.append('text').attr('class', 'lbl').attr('transform', `translate(12,${(m.t + H - m.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('% women, 2022');
-      const vl = (v, col, dash) => svg.append('line').attr('x1', x(v)).attr('x2', x(v)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', col).attr('stroke-dasharray', dash);
-      const hl = (v, col) => svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', col).attr('stroke-dasharray', '4 4');
-      vl(sp.cut, c.ai, '0'); hl(s.f, c.f); hl(s.m, c.m);
-      svg.append('text').attr('class', 'lbl').attr('x', x(sp.cut) + 6).attr('y', m.t + 12).attr('fill', c.ai).text('high exposure →');
+      svg.append('line').attr('x1', x(sp.cut)).attr('x2', x(sp.cut)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', c.ink).attr('stroke-width', 2);
+      [[s.f, c.f], [s.m, c.m]].forEach(([v, col]) => svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', col).attr('stroke-dasharray', '5 4').attr('stroke-width', 1.5));
+      svg.append('text').attr('class', 'lbl').attr('x', x(sp.cut) + 6).attr('y', m.t + 12).attr('fill', c.ink).attr('font-weight', 800).text('high exposure →');
       const col = (u) => (u.grp === 'HEF' ? c.f : u.grp === 'HEM' ? c.m : c.n);
-      svg.append('g').selectAll('circle').data(sp.all.sort((a, b) => b.e2022 - a.e2022)).join('circle')
+      svg.append('g').selectAll('circle').data(sp.all.slice().sort((a, b) => b.e2022 - a.e2022)).join('circle')
         .attr('cx', (u) => x(u.x)).attr('cy', (u) => y(u.pw)).attr('r', (u) => r(u.e2022))
-        .attr('fill', col).attr('fill-opacity', (u) => (u.grp === 'HEF' || u.grp === 'HEM' ? 0.85 : 0.35))
-        .attr('stroke', c.panel).attr('stroke-width', 0.8)
+        .attr('fill', col).attr('fill-opacity', (u) => (u.grp === 'HEF' || u.grp === 'HEM' ? 0.88 : 0.4)).attr('stroke', '#fff').attr('stroke-width', 0.8)
         .on('pointermove', (ev, u) => showTip(ev, u.title, [
           ['Group', u.grp === 'HEF' ? 'High exposure, female-dominated' : u.grp === 'HEM' ? 'High exposure, male-dominated' : u.hi ? 'High exposure, mixed' : 'Lower exposure'],
-          ['Women', u.pw.toFixed(1) + '%'], ['Exposure', u.x.toFixed(3)], ['Jobs 2022', d3.format(',')(u.e2022) + 'k'],
-          ['Growth', `${fmt(u.pre, 1)}% → ${fmt(u.post, 1)}% a year`]]))
+          ['Women', u.pw.toFixed(1) + '%'], ['Exposure', u.x.toFixed(3)], ['Jobs 2022', d3.format(',')(u.e2022) + 'k'], ['Growth', `${fmt(u.pre, 1)}% → ${fmt(u.post, 1)}% a year`]]))
         .on('pointerleave', hideTip);
     }
-
     document.querySelectorAll('#ex-form input').forEach((i) => i.addEventListener('input', render));
     $('ex-reset').addEventListener('click', () => {
       $('ex-cut').value = 25; $('ex-f').value = 70; $('ex-m').value = 30;
@@ -322,30 +342,27 @@
       document.querySelector('input[name=ex-end][value="2025"]').checked = true;
       render();
     });
-    return { render };
+    return render;
   }
 
-  /* ---------- shared axis helpers ---------- */
+  /* ---------- shared chart helpers ---------- */
   function frame(el, H, m) {
     el.replaceChildren();
     const W = Math.max(280, el.clientWidth);
-    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H);
-    return { svg, W, H, m };
+    return { svg: d3.select(el).append('svg').attr('width', W).attr('height', H), W, H, m };
   }
   function chatgptBand(svg, x, top, bottom, right, c) {
     const x0 = x(2022.92);
-    svg.append('rect').attr('x', x0).attr('y', top).attr('width', Math.max(0, right - x0)).attr('height', bottom - top).attr('fill', c.aiSoft);
-    svg.append('text').attr('class', 'lbl').attr('x', x0 + 6).attr('y', top + 14).attr('fill', c.ai).attr('font-weight', 600).text('ChatGPT →');
+    svg.append('rect').attr('x', x0).attr('y', top).attr('width', Math.max(0, right - x0)).attr('height', bottom - top).attr('fill', c.sand);
+    svg.append('text').attr('class', 'lbl').attr('x', x0 + 6).attr('y', top + 15).attr('fill', c.ink).attr('font-weight', 800).text('ChatGPT →');
   }
 
-  /* ---------- employment over time ---------- */
+  /* ---------- over time ---------- */
   function empChart(annual) {
-    const el = document.getElementById('emp-chart'), c = C();
-    const mode = document.querySelector('input[name=emp-mode]:checked').value;
-    const rows = annual.map((r) => ({ year: +r.year, F: +r.emp_HEF, M: +r.emp_HEM }));
-    const b = rows[0];
+    const el = $('emp-chart'), c = C(), mode = document.querySelector('input[name=emp-mode]:checked').value;
+    const rows = annual.map((r) => ({ year: +r.year, F: +r.emp_HEF, M: +r.emp_HEM })), b = rows[0];
     const val = (r, k) => (mode === 'index' ? 100 * r[k] / b[k] : r[k]);
-    const { svg, W, H, m } = frame(el, 340, { t: 14, r: 64, b: 30, l: 52 });
+    const { svg, W, H, m } = frame(el, 350, { t: 14, r: 66, b: 30, l: 54 });
     const x = d3.scaleLinear().domain([2016, 2025]).range([m.l, W - m.r]);
     const vals = rows.flatMap((r) => [val(r, 'F'), val(r, 'M')]);
     const y = d3.scaleLinear().domain([d3.min(vals) * 0.97, d3.max(vals) * 1.02]).nice().range([H - m.b, m.t]);
@@ -354,50 +371,44 @@
     svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 5 : 10).tickFormat(d3.format('d')));
     svg.append('line').attr('x1', x(2019.5)).attr('x2', x(2019.5)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', c.muted).attr('stroke-dasharray', '4 4');
     svg.append('text').attr('class', 'lbl').attr('x', x(2019.5) - 6).attr('y', H - m.b - 8).attr('text-anchor', 'end').text('new codes');
-    [['F', c.f, 'HEF'], ['M', c.m, 'HEM']].forEach(([k, col, lab]) => {
-      const line = d3.line().x((r) => x(r.year)).y((r) => y(val(r, k)));
-      const p = svg.append('path').datum(rows).attr('d', line).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 3).attr('stroke-linejoin', 'round');
-      if (!reduceMotion) { const L = p.node().getTotalLength(); p.attr('stroke-dasharray', `${L} ${L}`).attr('stroke-dashoffset', L).transition().duration(900).attr('stroke-dashoffset', 0); }
-      svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.year)).attr('cy', (r) => y(val(r, k))).attr('r', 3.5).attr('fill', col);
+    [['F', c.f], ['M', c.m]].forEach(([k, col]) => {
+      svg.append('path').datum(rows).attr('d', d3.line().x((r) => x(r.year)).y((r) => y(val(r, k)))).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 4).attr('stroke-linejoin', 'round');
+      svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.year)).attr('cy', (r) => y(val(r, k))).attr('r', 4.5).attr('fill', col).attr('stroke', '#fff').attr('stroke-width', 1.5);
       const last = rows[rows.length - 1];
-      svg.append('text').attr('class', 'val').attr('x', x(2025) + 8).attr('y', y(val(last, k)) + 4).attr('fill', col).text(mode === 'index' ? val(last, k).toFixed(0) : fmtJobs(last[k]));
+      svg.append('text').attr('class', 'val').attr('x', x(2025) + 9).attr('y', y(val(last, k)) + 4).attr('fill', col).text(mode === 'index' ? val(last, k).toFixed(0) : fmtJobs(last[k]));
     });
     const guide = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', c.muted).attr('opacity', 0);
     svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
       .on('pointermove', (ev) => {
-        const [mx] = d3.pointer(ev); const yr = Math.round(x.invert(mx)); const r = rows.find((q) => q.year === yr); if (!r) return;
+        const [mx] = d3.pointer(ev), yr = Math.round(x.invert(mx)), r = rows.find((q) => q.year === yr); if (!r) return;
         guide.attr('x1', x(yr)).attr('x2', x(yr)).attr('opacity', 0.6);
         const f = (k) => (mode === 'index' ? val(r, k).toFixed(1) : d3.format(',')(r[k]) + 'k jobs');
         showTip(ev, String(yr), [['Female-dominated', f('F')], ['Male-dominated', f('M')]]);
-      })
-      .on('pointerleave', () => { hideTip(); guide.attr('opacity', 0); });
+      }).on('pointerleave', () => { hideTip(); guide.attr('opacity', 0); });
   }
-
-  /* ---------- yearly gap ---------- */
   function gapChart(ci) {
-    const el = document.getElementById('gap-chart'), c = C();
-    const dt = document.querySelector('input[name=gap-mode]:checked').value === 'dt';
+    const el = $('gap-chart'), c = C(), dt = document.querySelector('input[name=gap-mode]:checked').value === 'dt';
     const rows = ci.map((r) => ({ year: +r.year, g: +(dt ? r.gap_detrended : r.gap), lo: +(dt ? r.gap_detrended_lo : r.gap_lo), hi: +(dt ? r.gap_detrended_hi : r.gap_hi), cc: r.crosses_code_change === 'TRUE' }));
-    const { svg, W, H, m } = frame(el, 340, { t: 14, r: 16, b: 30, l: 44 });
+    const { svg, W, H, m } = frame(el, 350, { t: 14, r: 16, b: 30, l: 46 });
     const x = d3.scaleLinear().domain([2015.5, 2025.5]).range([m.l, W - m.r]);
     const yMin = Math.min(d3.min(rows.filter((r) => !r.cc), (r) => r.lo), d3.min(rows, (r) => r.g) - 2);
     const y = d3.scaleLinear().domain([yMin, Math.max(0, d3.max(rows, (r) => r.hi))]).nice().range([H - m.b, m.t]).clamp(true);
     chatgptBand(svg, x, m.t, H - m.b, W - m.r, c);
     svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(W - m.l - m.r)).tickFormat((v) => (v > 0 ? '+' : '') + v)).call((g) => g.selectAll('text').attr('class', 'lbl'));
     svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 5 : 10).tickFormat(d3.format('d')));
-    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', c.ink).attr('stroke-width', 1.2);
-    svg.append('text').attr('class', 'lbl').attr('x', m.l + 4).attr('y', y(0) - 6).text('↑ female-dominated did better');
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', c.ink).attr('stroke-width', 1.5);
+    svg.append('text').attr('class', 'lbl').attr('x', m.l + 4).attr('y', y(0) - 7).attr('fill', c.f).attr('font-weight', 800).text('↑ women’s jobs did better');
     const g = svg.append('g').selectAll('g').data(rows).join('g');
-    g.append('line').attr('x1', (r) => x(r.year)).attr('x2', (r) => x(r.year)).attr('y1', (r) => y(r.lo)).attr('y2', (r) => y(r.hi)).attr('stroke', c.ai).attr('stroke-width', 3).attr('stroke-linecap', 'round').attr('opacity', 0.45);
-    g.append('circle').attr('cx', (r) => x(r.year)).attr('cy', (r) => y(r.g)).attr('r', 6).attr('fill', (r) => (r.cc ? c.panel : c.ai)).attr('stroke', c.ai).attr('stroke-width', 2);
+    g.append('line').attr('x1', (r) => x(r.year)).attr('x2', (r) => x(r.year)).attr('y1', (r) => y(r.lo)).attr('y2', (r) => y(r.hi)).attr('stroke', c.cardinal).attr('stroke-width', 4).attr('stroke-linecap', 'round').attr('opacity', 0.3);
+    g.append('circle').attr('cx', (r) => x(r.year)).attr('cy', (r) => y(r.g)).attr('r', 7).attr('fill', (r) => (r.cc ? '#fff' : c.cardinal)).attr('stroke', c.cardinal).attr('stroke-width', 2.5);
     g.filter((r) => r.lo < y.domain()[0]).append('text').attr('class', 'lbl').attr('x', (r) => x(r.year) + 8).attr('y', H - m.b - 6).text((r) => '↓ ' + fmt(r.lo, 1));
-    if (W >= 600) g.append('text').attr('class', 'val').attr('x', (r) => x(r.year) + 9).attr('y', (r) => y(r.g) + 4).text((r) => fmt(r.g, 1));
+    if (W >= 600) g.append('text').attr('class', 'val').attr('x', (r) => x(r.year) + 10).attr('y', (r) => y(r.g) + 4).text((r) => fmt(r.g, 1));
     g.append('rect').attr('x', (r) => x(r.year) - 16).attr('y', m.t).attr('width', 32).attr('height', H - m.t - m.b).attr('fill', 'transparent')
       .on('pointermove', (ev, r) => showTip(ev, `${r.year}${r.cc ? ' · spans the code change' : ''}`, [['Gap', fmt(r.g) + ' points'], ['95% interval', `${fmt(r.lo)} to ${fmt(r.hi)}`]]))
       .on('pointerleave', hideTip);
   }
 
-  /* ---------- robustness forest ---------- */
+  /* ---------- checks ---------- */
   const SPEC = [
     ['Main estimate', 'All 40 high-exposure occupations', 'main_gap', 'main_ci_lo', 'main_ci_hi', 'main_p', ''],
     ['Robustness checks', 'Check 1 · human exposure ratings', 'check1_gap', 'check1_ci_lo', 'check1_ci_hi', 'check1_p', 'check1_pass'],
@@ -417,83 +428,75 @@
     ['Splits', 'Workers aged 35+', 'age35p_gap', 'age35p_boot_lo', 'age35p_boot_hi', 'age35p_p_hc1', 'age35p_thin'],
   ];
   function forest(N) {
-    const el = document.getElementById('forest'), c = C();
-    const filt = document.querySelector('input[name=fx]:checked').value;
+    const el = $('forest'), c = C(), filt = document.querySelector('input[name=fx]:checked').value;
     const rows = SPEC.map(([grp, lab, g, lo, hi, p, flag]) => ({ grp, lab, g: N[g].v, lo: N[lo].v, hi: N[hi].v, p: N[p] ? N[p].v : NaN, flag: flag && N[flag] ? N[flag].d : '' }))
       .filter((r) => filt === 'all' || r.grp === filt || r.grp === 'Main estimate');
-    const all = SPEC.map(([, , , lo, hi]) => [N[lo].v, N[hi].v]).flat();
-    const dom = [Math.min(0, d3.min(all)), d3.max(all)];
+    const all = SPEC.flatMap(([, , , lo, hi]) => [N[lo].v, N[hi].v]);
     el.replaceChildren();
     let last = null; const strips = [];
     rows.forEach((r) => {
       if (r.grp !== last) { const h = document.createElement('div'); h.className = 'f-grp'; h.textContent = r.grp; el.appendChild(h); last = r.grp; }
       const line = document.createElement('div'); line.className = 'f-line';
       const lab = document.createElement('div'); lab.className = 'f-lab' + (r.grp === 'Main estimate' ? ' main' : ''); lab.textContent = r.lab;
-      if (r.flag && r.flag !== 'ok') { const p = document.createElement('span'); p.className = 'pill ' + (r.flag === 'PASS' ? 'ok' : r.flag === 'FAIL' ? 'bad' : 'warn'); p.textContent = r.flag === 'TOO SMALL' ? 'Too small' : r.flag === 'THIN' ? 'Thin' : r.flag === 'PASS' ? 'Pass' : 'Fail'; lab.appendChild(p); }
+      if (r.flag && r.flag !== 'ok') { const p = document.createElement('span'); p.className = 'pill ' + (r.flag === 'PASS' ? 'ok' : r.flag === 'FAIL' ? 'bad' : 'warn'); p.textContent = { 'TOO SMALL': 'Too small', THIN: 'Thin', PASS: 'Pass', FAIL: 'Fail' }[r.flag] || r.flag; lab.appendChild(p); }
       const strip = document.createElement('div'); strip.className = 'f-strip';
       const num = document.createElement('div'); num.className = 'f-num'; num.textContent = `${fmt(r.g)}  [${fmt(r.lo)}, ${fmt(r.hi)}]`;
       line.append(lab, strip, num); el.appendChild(line); strips.push([strip, r]);
     });
     const ax = document.createElement('div'); ax.className = 'f-axis'; const axs = document.createElement('div'); axs.className = 'f-strip';
     ax.append(document.createElement('div'), axs, document.createElement('div')); el.appendChild(ax);
-    const W = strips.length ? strips[0][0].clientWidth : 300;
-    const x = d3.scaleLinear().domain(dom).nice().range([6, W - 6]);
+    const W = Math.max(200, strips.length ? strips[0][0].clientWidth : 300);
+    const x = d3.scaleLinear().domain([Math.min(0, d3.min(all)), d3.max(all)]).nice().range([7, W - 7]);
     strips.forEach(([s, r]) => {
       const svg = d3.select(s).append('svg').attr('viewBox', `0 0 ${W} 26`).attr('preserveAspectRatio', 'none').attr('height', 26);
-      svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', 26).attr('stroke', c.ink).attr('stroke-opacity', 0.5);
-      const col = r.grp === 'Main estimate' ? c.ai : r.lo > 0 ? c.f : r.hi < 0 ? c.m : c.muted;
-      svg.append('line').attr('x1', x(r.lo)).attr('x2', x(r.hi)).attr('y1', 13).attr('y2', 13).attr('stroke', col).attr('stroke-width', 3).attr('stroke-linecap', 'round').attr('opacity', 0.55);
-      svg.append('circle').attr('cx', x(r.g)).attr('cy', 13).attr('r', r.grp === 'Main estimate' ? 7 : 5.5).attr('fill', col);
+      svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', 26).attr('stroke', c.ink).attr('stroke-opacity', 0.6);
+      const col = r.grp === 'Main estimate' ? c.cardinal : r.lo > 0 ? c.f : r.hi < 0 ? c.m : c.muted;
+      svg.append('line').attr('x1', x(r.lo)).attr('x2', x(r.hi)).attr('y1', 13).attr('y2', 13).attr('stroke', col).attr('stroke-width', 4).attr('stroke-linecap', 'round').attr('opacity', 0.45);
+      svg.append('circle').attr('cx', x(r.g)).attr('cy', 13).attr('r', r.grp === 'Main estimate' ? 8 : 6).attr('fill', col);
       svg.append('rect').attr('width', W).attr('height', 26).attr('fill', 'transparent')
-        .on('pointermove', (ev) => showTip(ev, r.lab, [['Gap', fmt(r.g) + ' points a year'], ['95% interval', `${fmt(r.lo)} to ${fmt(r.hi)}`], ['p-value', fmtP(r.p)]]))
-        .on('pointerleave', hideTip);
+        .on('pointermove', (ev) => showTip(ev, r.lab, [['Gap', fmt(r.g) + ' points a year'], ['95% interval', `${fmt(r.lo)} to ${fmt(r.hi)}`], ['p-value', fmtP(r.p)]])).on('pointerleave', hideTip);
     });
-    const as = d3.select(axs).append('svg').attr('width', W).attr('height', 22);
-    as.append('g').attr('class', 'axis').call(d3.axisBottom(x).ticks(W < 300 ? 4 : 7).tickFormat((v) => (v > 0 ? '+' : '') + v));
+    d3.select(axs).append('svg').attr('width', W).attr('height', 22).append('g').attr('class', 'axis').call(d3.axisBottom(x).ticks(W < 300 ? 4 : 7).tickFormat((v) => (v > 0 ? '+' : '') + v));
   }
 
-  /* ---------- who: slope cards ---------- */
+  /* ---------- which workers ---------- */
   function slopes(age, deg) {
-    const el = document.getElementById('slopes'), c = C();
-    const mode = document.querySelector('input[name=who-mode]:checked').value;
+    const el = $('slopes'), c = C(), mode = document.querySelector('input[name=who-mode]:checked').value;
     const src = mode === 'age'
       ? age.map((r) => ({ name: r.band.startsWith('All') ? 'All ages' : 'Ages ' + r.band, r, lo: +r.boot_lo, hi: +r.boot_hi, thin: r.thin === 'TRUE' }))
       : deg.map((r) => ({ name: r.degree === 'BA+' ? "Bachelor's degree or more" : r.degree === 'noBA' ? "No bachelor's degree" : 'All workers', r, lo: +r.ci_hc1_lo, hi: +r.ci_hc1_hi, thin: false }));
     const vals = src.flatMap((s) => ['HEF_growth_pre', 'HEF_growth_post', 'HEM_growth_pre', 'HEM_growth_post'].map((k) => +s.r[k]));
     const dom = [Math.min(0, d3.min(vals)), Math.max(0, d3.max(vals))];
     el.replaceChildren();
-    // Add every card before measuring, so each chart is sized to its final column width.
     const boxes = src.map((s) => {
       const card = document.createElement('div'); card.className = 'slope';
       const h = document.createElement('h3'); h.textContent = s.name;
-      const sg = document.createElement('span'); sg.className = 'sg'; sg.textContent = 'gap ' + fmt(+s.r.gap);
-      const sig = s.lo > 0 || s.hi < 0; sg.style.color = sig ? c.f : c.muted; h.appendChild(sg);
+      const sig = s.lo > 0 || s.hi < 0;
+      const sg = document.createElement('span'); sg.className = 'sg'; sg.textContent = 'gap ' + fmt(+s.r.gap); sg.style.color = sig ? c.f : c.muted; h.appendChild(sg);
       const p = document.createElement('div'); p.className = 'note'; p.textContent = `95% interval ${fmt(s.lo)} to ${fmt(s.hi)}${sig ? ' · significant' : ''}${s.thin ? ' · few respondents' : ''}`;
-      const box = document.createElement('div');
-      card.append(h, box, p); el.appendChild(card);
+      const box = document.createElement('div'); card.append(h, box, p); el.appendChild(card);
       return [s, box];
     });
     boxes.forEach(([s, box]) => {
-      const W = box.clientWidth || 260, H = 170, m = { t: 14, r: 52, b: 22, l: 52 };
-      const x = d3.scalePoint().domain(['pre', 'post']).range([m.l, W - m.r]);
-      const y = d3.scaleLinear().domain(dom).nice().range([H - m.b, m.t]);
+      const W = box.clientWidth || 260, H = 170, m = { t: 14, r: 56, b: 22, l: 56 };
+      const x = d3.scalePoint().domain(['pre', 'post']).range([m.l, W - m.r]), y = d3.scaleLinear().domain(dom).nice().range([H - m.b, m.t]);
       const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `${s.name}: growth before and after ChatGPT`);
       svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', c.line);
       [['pre', '2015–19'], ['post', '2022–25']].forEach(([k, t]) => svg.append('text').attr('class', 'lbl').attr('x', x(k)).attr('y', H - 4).attr('text-anchor', 'middle').text(t));
       [['HEF', c.f], ['HEM', c.m]].forEach(([g, col]) => {
         const a = +s.r[g + '_growth_pre'], b = +s.r[g + '_growth_post'];
-        svg.append('line').attr('x1', x('pre')).attr('x2', x('post')).attr('y1', y(a)).attr('y2', y(b)).attr('stroke', col).attr('stroke-width', 3);
-        [['pre', a, 'end', -8], ['post', b, 'start', 8]].forEach(([k, v, anc, dx]) => {
-          svg.append('circle').attr('cx', x(k)).attr('cy', y(v)).attr('r', 5).attr('fill', col);
+        svg.append('line').attr('x1', x('pre')).attr('x2', x('post')).attr('y1', y(a)).attr('y2', y(b)).attr('stroke', col).attr('stroke-width', 4);
+        [['pre', a, 'end', -9], ['post', b, 'start', 9]].forEach(([k, v, anc, dx]) => {
+          svg.append('circle').attr('cx', x(k)).attr('cy', y(v)).attr('r', 6).attr('fill', col);
           svg.append('text').attr('class', 'val').attr('x', x(k) + dx).attr('y', y(v) + 4).attr('text-anchor', anc).attr('fill', col).text(fmt(v, 1) + '%');
         });
       });
     });
   }
 
-  /* ---------- Pew windows ---------- */
+  /* ---------- Pew ---------- */
   function pewRows(N) {
-    const el = document.getElementById('pewrows'), c = C();
+    const el = $('pewrows'), c = C();
     const rows = [
       ["Pew's window", [2017, 2019], [2023, 2025], 'pewD_pew_elo', true],
       ['Only up to 2022 (pandemic + new codes)', [2017, 2019], [2022, 2022], 'pewD_to2022_elo', false],
@@ -509,153 +512,273 @@
       const l = document.createElement('span'); l.textContent = lab;
       const v = document.createElement('b'); v.textContent = `${fmt(g)}% [${fmt(lo)}, ${fmt(hi)}]`;
       top.append(l, v); const box = document.createElement('div'); row.append(top, box); el.appendChild(row);
-      const W = box.clientWidth || 300;
-      const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} 44`);
+      const W = box.clientWidth || 300, svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} 44`);
       const t = d3.scaleLinear().domain([2016.5, 2025.5]).range([0, W * 0.42]);
       d3.range(2017, 2026).forEach((yr) => svg.append('rect').attr('x', t(yr - 0.45)).attr('y', 6).attr('width', t(yr + 0.45) - t(yr - 0.45)).attr('height', 12).attr('rx', 2)
-        .attr('fill', (yr >= a[0] && yr <= a[1]) ? c.muted : (yr >= b[0] && yr <= b[1]) ? c.ai : c.line));
+        .attr('fill', (yr >= a[0] && yr <= a[1]) ? c.muted : (yr >= b[0] && yr <= b[1]) ? c.cardinal : c.line));
       svg.append('text').attr('class', 'lbl').attr('x', 0).attr('y', 36).text('2017');
       svg.append('text').attr('class', 'lbl').attr('x', t(2025.5)).attr('y', 36).attr('text-anchor', 'end').text('2025');
-      const x = d3.scaleLinear().domain([Math.min(0, d3.min(all)), Math.max(0, d3.max(all))]).nice().range([W * 0.5, W - 6]);
-      svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 2).attr('y2', 30).attr('stroke', c.ink).attr('stroke-opacity', 0.5);
+      const x = d3.scaleLinear().domain([Math.min(0, d3.min(all)), Math.max(0, d3.max(all))]).nice().range([W * 0.5, W - 7]);
+      svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 2).attr('y2', 30).attr('stroke', c.ink).attr('stroke-opacity', 0.6);
       svg.append('text').attr('class', 'lbl').attr('x', x(0)).attr('y', 42).attr('text-anchor', 'middle').text('0');
-      const col = hi < 0 ? c.m : c.muted;
-      svg.append('line').attr('x1', x(lo)).attr('x2', x(hi)).attr('y1', 16).attr('y2', 16).attr('stroke', col).attr('stroke-width', 3).attr('stroke-linecap', 'round').attr('opacity', 0.55);
-      svg.append('circle').attr('cx', x(g)).attr('cy', 16).attr('r', 6).attr('fill', col);
+      const col = hi < 0 ? c.f : c.muted;
+      svg.append('line').attr('x1', x(lo)).attr('x2', x(hi)).attr('y1', 16).attr('y2', 16).attr('stroke', col).attr('stroke-width', 4).attr('stroke-linecap', 'round').attr('opacity', 0.45);
+      svg.append('circle').attr('cx', x(g)).attr('cy', 16).attr('r', 7).attr('fill', col);
     });
     const key = document.createElement('p'); key.className = 'note';
-    key.textContent = 'Grey years: starting point. Cyan years: end point. Right: women-minus-men employment change, % per SD of exposure, with 95% intervals.';
+    key.textContent = 'Grey years: starting point. Red years: end point. Right: women-minus-men employment change, % per SD of exposure, with 95% intervals.';
     el.appendChild(key);
   }
 
-  /* ---------- simulator A: projection ---------- */
+  /* ---------- what-if lab A: projection ---------- */
   function simProjection(annual, T) {
-    const $ = (id) => document.getElementById(id);
     const ef = +$('s-f').value, em = +$('s-m').value, ramp = +$('s-r').value;
     $('s-f-o').value = ef.toFixed(1); $('s-m-o').value = em.toFixed(1); $('s-r-o').value = ramp;
     const hist = annual.map((r) => ({ year: +r.year, F: +r.emp_HEF, M: +r.emp_HEM }));
-    const base = { F: +T.highF.growth_post, M: +T.highM.growth_post };
-    const start = hist[hist.length - 1];
-    const proj = (k, eff) => {
-      const out = [{ year: 2025, v: start[k] }]; let v = start[k];
-      for (let yr = 2026; yr <= 2030; yr++) { const e = eff * Math.min(1, (yr - 2025) / ramp); v *= 1 + (base[k] + e) / 100; out.push({ year: yr, v }); }
-      return out;
-    };
+    const base = { F: +T.highF.growth_post, M: +T.highM.growth_post }, start = hist[hist.length - 1];
+    const proj = (k, eff) => { const out = [{ year: 2025, v: start[k] }]; let v = start[k]; for (let yr = 2026; yr <= 2030; yr++) { v *= 1 + (base[k] + eff * Math.min(1, (yr - 2025) / ramp)) / 100; out.push({ year: yr, v }); } return out; };
     const P = { F: proj('F', ef), M: proj('M', em), F0: proj('F', 0), M0: proj('M', 0) };
     const el = $('sim-proj'), c = C();
-    const { svg, W, H, m } = frame(el, 300, { t: 14, r: 60, b: 28, l: 50 });
+    const { svg, W, H, m } = frame(el, 300, { t: 14, r: 62, b: 28, l: 52 });
     const x = d3.scaleLinear().domain([2016, 2030]).range([m.l, W - m.r]);
     const all = [...hist.flatMap((r) => [r.F, r.M]), ...Object.values(P).flat().map((p) => p.v)];
     const y = d3.scaleLinear().domain([d3.min(all) * 0.97, d3.max(all) * 1.02]).nice().range([H - m.b, m.t]);
-    svg.append('rect').attr('x', x(2025)).attr('y', m.t).attr('width', x(2030) - x(2025)).attr('height', H - m.t - m.b).attr('fill', c.aiSoft);
-    svg.append('text').attr('class', 'lbl').attr('x', x(2025) + 6).attr('y', m.t + 14).attr('fill', c.ai).attr('font-weight', 600).text('simulated');
+    svg.append('rect').attr('x', x(2025)).attr('y', m.t).attr('width', x(2030) - x(2025)).attr('height', H - m.t - m.b).attr('fill', c.sand);
+    svg.append('text').attr('class', 'lbl').attr('x', x(2025) + 6).attr('y', m.t + 15).attr('font-weight', 800).attr('fill', c.ink).text('simulated');
     svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat((v) => (v / 1000).toFixed(1) + 'M')).call((g) => g.selectAll('text').attr('class', 'lbl'));
     svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 4 : 8).tickFormat(d3.format('d')));
     const line = d3.line().x((d) => x(d.year)).y((d) => y(d.v));
     [['F', c.f], ['M', c.m]].forEach(([k, col]) => {
-      svg.append('path').datum(hist.map((r) => ({ year: r.year, v: r[k] }))).attr('d', line).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 2.5);
-      svg.append('path').datum(P[k + '0']).attr('d', line).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 1.5).attr('stroke-dasharray', '4 4').attr('opacity', 0.7);
-      svg.append('path').datum(P[k]).attr('d', line).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 3);
+      svg.append('path').datum(hist.map((r) => ({ year: r.year, v: r[k] }))).attr('d', line).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 3);
+      svg.append('path').datum(P[k + '0']).attr('d', line).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 2).attr('stroke-dasharray', '5 4').attr('opacity', 0.7);
+      svg.append('path').datum(P[k]).attr('d', line).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 4);
       const e = P[k][P[k].length - 1];
-      svg.append('text').attr('class', 'val').attr('x', x(2030) + 6).attr('y', y(e.v) + 4).attr('fill', col).text(fmtJobs(e.v));
+      svg.append('text').attr('class', 'val').attr('x', x(2030) + 7).attr('y', y(e.v) + 4).attr('fill', col).text(fmtJobs(e.v));
     });
     svg.append('text').attr('class', 'lbl').attr('x', m.l + 4).attr('y', H - m.b - 8).text('dashed: no AI effect');
-    // outcome cards with icons (each icon = 250,000 jobs)
     const out = $('sim-proj-out'); out.replaceChildren();
-    [['F', 'f', 'i-woman', 'Female-dominated'], ['M', 'm', 'i-man', 'Male-dominated']].forEach(([k, cls, icon, lab]) => {
+    [['F', 'f', 'i-woman', 'Female-dominated'], ['M', 'm', 'i-man', 'Male-dominated']].forEach(([k, cls, ic, lab]) => {
       const v = P[k][5].v, v0 = P[k + '0'][5].v, diff = v - v0;
       const d = document.createElement('div'); d.className = 'so ' + cls;
       const s = document.createElement('span'); s.textContent = lab + ', 2030';
       const b = document.createElement('b'); b.textContent = (diff >= 0 ? '+' : '−') + d3.format(',')(Math.round(Math.abs(diff))) + 'k jobs';
       const s2 = document.createElement('span'); s2.textContent = `vs. no AI effect (${fmtJobs(v0)} → ${fmtJobs(v)})`;
-      const ic = document.createElement('div'); ic.className = 'icons';
+      const icons = document.createElement('div'); icons.className = 'icons';
       const n = Math.round(v0 / 250), lost = Math.max(0, Math.round(-diff / 250));
-      for (let i = 0; i < n; i++) {
-        const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('viewBox', '0 0 24 32');
-        if (i >= n - lost) sv.classList.add('lost');
-        const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + icon); sv.appendChild(u); ic.appendChild(sv);
-      }
+      for (let i = 0; i < n; i++) icons.appendChild(icon(ic, i >= n - lost ? 'lost' : ''));
       const s3 = document.createElement('span'); s3.textContent = 'Each figure: 250,000 jobs. Outlined: jobs lost to the AI effect.';
-      d.append(s, b, s2, ic, s3); out.appendChild(d);
+      d.append(s, b, s2, icons, s3); out.appendChild(d);
     });
   }
 
-  /* ---------- simulator B: could we detect it? ---------- */
+  /* ---------- what-if lab B: could we detect it? ---------- */
   let curveCache = null;
   function simulate(units, delta, sims, seed) {
-    const R = rng(seed);
-    const byG = d3.group(units, (u) => u.g);
+    const R = rng(seed), byG = d3.group(units, (u) => u.g);
     const F = byG.get('F'), M = byG.get('M'), Nn = byG.get('N') || [];
     const wm = (us) => d3.sum(us, (u) => u.w * u.d) / d3.sum(us, (u) => u.w);
-    const shift = -wm(F) + wm(M) - delta; // true gap becomes -delta
+    const shift = -wm(F) + wm(M) - delta;
     const draw = (us) => Array.from({ length: us.length }, () => us[Math.floor(R() * us.length)]);
     const res = [];
     for (let i = 0; i < sims; i++) {
-      const s = [...draw(F).map((u) => ({ ...u, d: u.d + shift })), ...draw(M), ...draw(Nn)];
-      const r = gapEstimate(s);
-      if (!r) continue;
-      const tc = tCrit(r.df);
-      res.push({ gap: r.gap, det: r.gap + tc * r.se < 0 });
+      const r = gapEstimate([...draw(F).map((u) => ({ ...u, d: u.d + shift })), ...draw(M), ...draw(Nn)]);
+      if (r) res.push({ gap: r.gap, det: r.gap + tCrit(r.df) * r.se < 0 });
     }
     return res;
   }
-  function simPower(U, recomputeCurve) {
-    const $ = (id) => document.getElementById(id);
+  function simPower(U) {
     const delta = +$('s-d').value; $('s-d-o').value = delta.toFixed(1);
-    const units = specUnits(U, { top: 25, f: 70, m: 30, rater: 'gpt', weight: 'emp', end: '2025' }).high;
-    const res = simulate(units, delta, 400, 7);
+    const units = specUnits(U, DEF).high, res = simulate(units, delta, 400, 7);
     const pow = d3.mean(res, (r) => (r.det ? 1 : 0));
     $('sim-pow').textContent = Math.round(pow * 100) + '%';
     if (!curveCache) {
       curveCache = d3.range(0, 10.5, 1).map((d) => ({ d, p: d3.mean(simulate(units, d, 200, 11), (r) => (r.det ? 1 : 0)) }));
       const i = curveCache.findIndex((q) => q.p >= 0.8);
-      let mde = NaN;
-      if (i > 0) { const a = curveCache[i - 1], b = curveCache[i]; mde = a.d + (0.8 - a.p) / (b.p - a.p) * (b.d - a.d); }
+      let mde = NaN; if (i > 0) { const a = curveCache[i - 1], b = curveCache[i]; mde = a.d + (0.8 - a.p) / (b.p - a.p) * (b.d - a.d); }
       $('sim-mde').textContent = isFinite(mde) ? mde.toFixed(1) : '10+';
     }
     const c = C();
-    // histogram
     {
-      const el = $('sim-hist');
-      const { svg, W, H, m } = frame(el, 170, { t: 10, r: 8, b: 26, l: 8 });
+      const { svg, W, H, m } = frame($('sim-hist'), 170, { t: 10, r: 8, b: 26, l: 8 });
       const x = d3.scaleLinear().domain([-16, 10]).range([m.l, W - m.r]).clamp(true);
       const bins = d3.bin().domain(x.domain()).thresholds(40).value((r) => r.gap)(res);
       const y = d3.scaleLinear().domain([0, d3.max(bins, (b) => b.length)]).range([H - m.b, m.t]);
-      svg.append('g').selectAll('rect').data(bins).join('rect').attr('x', (b) => x(b.x0) + 0.5).attr('width', (b) => Math.max(0, x(b.x1) - x(b.x0) - 1))
-        .attr('y', (b) => y(b.length)).attr('height', (b) => y(0) - y(b.length))
-        .attr('fill', (b) => (b.length && d3.mean(b, (r) => (r.det ? 1 : 0)) >= 0.5 ? c.ai : c.n)).attr('rx', 1.5);
+      svg.append('g').selectAll('rect').data(bins).join('rect').attr('x', (b) => x(b.x0) + 0.5).attr('width', (b) => Math.max(0, x(b.x1) - x(b.x0) - 1)).attr('y', (b) => y(b.length)).attr('height', (b) => y(0) - y(b.length))
+        .attr('fill', (b) => (b.length && d3.mean(b, (r) => (r.det ? 1 : 0)) >= 0.5 ? c.cardinal : c.n)).attr('rx', 1.5);
       svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat((v) => (v > 0 ? '+' : '') + v));
-      svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', c.ink).attr('stroke-opacity', 0.5);
-      svg.append('line').attr('x1', x(-delta)).attr('x2', x(-delta)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', c.f).attr('stroke-width', 2).attr('stroke-dasharray', '4 3');
-      svg.append('text').attr('class', 'lbl').attr('x', x(-delta) - 4).attr('y', m.t + 10).attr('text-anchor', 'end').attr('fill', c.f).text('true effect');
+      svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', c.ink).attr('stroke-opacity', 0.6);
+      svg.append('line').attr('x1', x(-delta)).attr('x2', x(-delta)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', c.f).attr('stroke-width', 2.5).attr('stroke-dasharray', '4 3');
+      svg.append('text').attr('class', 'lbl').attr('x', x(-delta) - 5).attr('y', m.t + 10).attr('text-anchor', 'end').attr('fill', c.f).attr('font-weight', 800).text('true effect');
     }
-    // power curve
     {
-      const el = $('sim-curve');
-      const { svg, W, H, m } = frame(el, 180, { t: 14, r: 12, b: 32, l: 44 });
-      const x = d3.scaleLinear().domain([0, 10]).range([m.l, W - m.r]);
-      const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
+      const { svg, W, H, m } = frame($('sim-curve'), 190, { t: 14, r: 12, b: 34, l: 46 });
+      const x = d3.scaleLinear().domain([0, 10]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
       svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(d3.format('.0%'))).call((g) => g.selectAll('text').attr('class', 'lbl'));
       svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(10));
       svg.append('text').attr('class', 'lbl').attr('x', (m.l + W - m.r) / 2).attr('y', H - 2).attr('text-anchor', 'middle').text('true AI hit to female-dominated jobs, points a year');
       svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0.8)).attr('y2', y(0.8)).attr('stroke', c.muted).attr('stroke-dasharray', '3 3');
-      svg.append('text').attr('class', 'lbl').attr('x', m.l + 4).attr('y', y(0.8) - 4).text('80%: reliable detection');
-      svg.append('path').datum(curveCache).attr('d', d3.line().x((d) => x(d.d)).y((d) => y(d.p)).curve(d3.curveMonotoneX)).attr('fill', 'none').attr('stroke', c.ai).attr('stroke-width', 3);
-      svg.append('circle').attr('cx', x(delta)).attr('cy', y(pow)).attr('r', 6).attr('fill', c.ai).attr('stroke', c.panel).attr('stroke-width', 2);
+      svg.append('text').attr('class', 'lbl').attr('x', m.l + 4).attr('y', y(0.8) - 5).text('80%: reliable detection');
+      svg.append('path').datum(curveCache).attr('d', d3.line().x((d) => x(d.d)).y((d) => y(d.p)).curve(d3.curveMonotoneX)).attr('fill', 'none').attr('stroke', c.cardinal).attr('stroke-width', 4);
+      svg.append('circle').attr('cx', x(delta)).attr('cy', y(pow)).attr('r', 7).attr('fill', c.cardinal).attr('stroke', '#fff').attr('stroke-width', 2);
       svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
-        .on('pointermove', (ev) => { const [mx] = d3.pointer(ev); const d = Math.round(x.invert(mx)); const q = curveCache.find((z) => z.d === d); if (q) showTip(ev, `True effect ${q.d} points a year`, [['Detected in', Math.round(q.p * 100) + '% of simulations']]); })
+        .on('pointermove', (ev) => { const [mx] = d3.pointer(ev), q = curveCache.find((z) => z.d === Math.round(x.invert(mx))); if (q) showTip(ev, `True effect ${q.d} points a year`, [['Detected in', Math.round(q.p * 100) + '% of simulations']]); })
         .on('pointerleave', hideTip);
     }
   }
 
-  /* ---------- control hookups ---------- */
-  function hookups(renders) {
-    const [, emp, gap, fr, sl, , proj, pow] = renders;
-    document.querySelectorAll('input[name=emp-mode]').forEach((i) => i.addEventListener('change', emp));
-    document.querySelectorAll('input[name=gap-mode]').forEach((i) => i.addEventListener('change', gap));
-    document.querySelectorAll('input[name=fx]').forEach((i) => i.addEventListener('change', fr));
-    document.querySelectorAll('input[name=who-mode]').forEach((i) => i.addEventListener('change', sl));
-    ['s-f', 's-m', 's-r'].forEach((id) => document.getElementById(id).addEventListener('input', proj));
-    let t; document.getElementById('s-d').addEventListener('input', () => { document.getElementById('s-d-o').value = (+document.getElementById('s-d').value).toFixed(1); clearTimeout(t); t = setTimeout(pow, 60); });
+  /* ---------- Step into her shoes ---------- */
+  function shortJob(t) {
+    if (/Executive secretaries/.test(t) && t.includes('+')) return 'Secretary or administrative assistant';
+    return t.replace(/, except .*/, '').replace(/, all other/, '');
   }
+  function herShoes(occs, panel) {
+    const byTitle = new Map(panel.map((r) => [r.title, r]));
+    const jobs = occs.map((o) => {
+      const p = byTitle.get(o.occupation);
+      const post = p ? cagr(+p.e2025, +p.e2022, 3) : 0;
+      return { group: o.group, title: o.occupation, short: shortJob(o.occupation), pw: +o.pct_women_2022, emp: +o.emp2022_k, beta: +o.beta_gpt4, post };
+    });
+    const hers = jobs.filter((j) => j.group === 'HEF').sort((a, b) => b.emp - a.emp);
+    const his = jobs.filter((j) => j.group === 'HEM').sort((a, b) => b.emp - a.emp);
+    const fill = (sel, list, def) => list.forEach((j) => { const o = new Option(`${j.short} (${fmtJobs(j.emp)} jobs)`, j.title); if (j.title === def) o.selected = true; sel.appendChild(o); });
+    fill($('hs-job'), hers, hers[0].title);
+    fill($('hs-his'), his, (his.find((j) => /Software developers/.test(j.title)) || his[0]).title);
+    const SPEED = ['', 'Slow', 'Steady', 'Medium', 'Fast', 'Very fast'];
+    let seed = 20261130, year = 2025, timer = null, run = null;
+
+    const settings = () => ({
+      name: ($('hs-name').value || 'Maya').trim().slice(0, 20) || 'Maya',
+      job: hers.find((j) => j.title === $('hs-job').value), hisJob: his.find((j) => j.title === $('hs-his').value),
+      speed: +$('hs-speed').value, rep: +$('hs-rep').value / 100, sup: +document.querySelector('input[name=hs-sup]:checked').value,
+    });
+    const adoption = (t, s) => 1 / (1 + Math.exp(-(0.45 + 0.15 * s) * (t - (2033.25 - 1.25 * s))));
+    const hazard = (t, s, job, rep) => Math.min(0.9, rep * job.beta * Math.max(0, adoption(t, s) - adoption(t - 1, s)) * 1.25 + (job.post < 0 ? -job.post / 100 : 0));
+
+    function simulateRun(st) {
+      const R = rng(seed + st.job.title.length * 7919);
+      const nW = Math.round(st.job.pw);
+      const order = d3.shuffle(d3.range(100).map((i) => (i < nW ? 'w' : 'm')), R);
+      const herIdx = 44; order[herIdx] = 'w';
+      const people = order.map((sex, i) => ({ sex, adopt: R(), state: 'work', you: i === herIdx }));
+      const years = [{ year: 2025, states: people.map((p) => p.state), events: [] }];
+      let announced = false;
+      for (let t = 2026; t <= 2035; t++) {
+        const A = adoption(t, st.speed), h = hazard(t, st.speed, st.job, st.rep), ev = [];
+        let lost = 0, found = 0;
+        const her = people[herIdx], herBefore = her.state;
+        people.forEach((p) => {
+          if (p.state === 'out') { if (R() < st.sup) { p.state = 'new'; found++; } return; }
+          if (p.state === 'new') return;
+          if (R() < h) { p.state = 'out'; p.outYear = t; lost++; return; }
+          if (p.adopt < A) p.state = 'ai';
+        });
+        if (!announced && A > 0.1) { announced = true; ev.push(['', `AI tools reach ${st.name}'s workplace. They can now handle about ${Math.round(st.job.beta * A * 100)}% of the tasks in her job.`]); }
+        if (her.state !== herBefore) {
+          if (her.state === 'ai') ev.push(['you', `${st.name} starts working with AI every day. It drafts and sorts work she used to do by hand.`]);
+          if (her.state === 'out') ev.push(['you', `${st.name}'s position is cut. Her office now needs fewer people to do the same work.`]);
+          if (her.state === 'new') ev.push(['you', `${st.name} finishes retraining and starts a new job outside her old occupation.`]);
+        }
+        if (lost) ev.push(['', `${lost} of her ${lost === 1 ? 'coworkers loses' : 'coworkers lose'} their jobs this year.`]);
+        if (found) ev.push(['', `${found} ${found === 1 ? 'person who' : 'people who'} lost jobs ${found === 1 ? 'finds' : 'find'} new work.`]);
+        if (!ev.length) ev.push(['', `A quiet year. AI is used by about ${Math.round(A * 100)}% of workplaces like hers.`]);
+        years.push({ year: t, A, states: people.map((p) => p.state), events: ev });
+      }
+      return { people, years, herIdx };
+    }
+
+    function drawCrowd() {
+      const st = settings(), y = run.years[year - 2025], el = $('hs-crowd');
+      if (el.childElementCount !== 100) {
+        el.replaceChildren();
+        run.people.forEach((p, i) => {
+          const s = icon(p.sex === 'w' ? 'i-woman' : 'i-man');
+          s.dataset.i = i;
+          if (p.you) { s.classList.add('you-ring'); const t = document.createElementNS(NS, 'title'); s.appendChild(t); }
+          el.appendChild(s);
+        });
+      }
+      [...el.children].forEach((s, i) => {
+        const state = y.states[i];
+        s.setAttribute('class', (state === 'work' ? 'w' : state === 'ai' ? 'ai' : state === 'out' ? 'out' : 'new') + (run.people[i].you ? ' you-ring' : ''));
+        if (run.people[i].you) s.querySelector('title').textContent = st.name;
+      });
+      const cnt = d3.rollup(y.states, (v) => v.length, (d) => d);
+      $('hs-t-work').textContent = cnt.get('work') || 0; $('hs-t-ai').textContent = cnt.get('ai') || 0;
+      $('hs-t-out').textContent = cnt.get('out') || 0; $('hs-t-new').textContent = cnt.get('new') || 0;
+      $('hs-year').firstChild.nodeValue = String(year);
+      $('hs-year').querySelector('small').textContent = year === 2025 ? 'before AI spreads' : `AI in ${Math.round(y.A * 100)}% of workplaces`;
+      // story
+      const story = $('hs-story'); story.replaceChildren();
+      const intro = document.createElement('p');
+      intro.innerHTML = '<b>2025</b><span></span>';
+      intro.querySelector('span').textContent = `Meet ${st.name}. She works as a ${st.job.short.toLowerCase()}, one of ${fmtJobs(st.job.emp)} people in this job, ${Math.round(st.job.pw)}% of them women. She's outlined in the crowd. Press Play.`;
+      story.appendChild(intro);
+      run.years.slice(1, year - 2025 + 1).forEach((yy) => yy.events.forEach(([kind, text]) => {
+        const p = document.createElement('p'); if (kind === 'you') p.className = 'you-line';
+        const b = document.createElement('b'); b.textContent = yy.year; const s = document.createElement('span'); s.textContent = text;
+        p.append(b, s); story.appendChild(p);
+      }));
+      if (year === 2035) {
+        const her = y.states[run.herIdx];
+        const fate = her === 'out' ? `${st.name} is still looking for work.` : her === 'new' ? `${st.name} has rebuilt her career in a new job.` : her === 'ai' ? `${st.name} still has her job, now working alongside AI.` : `${st.name} still has her job.`;
+        const p = document.createElement('p'); p.className = 'end';
+        const b = document.createElement('b'); b.textContent = '2035'; const s = document.createElement('span');
+        s.textContent = `${fate} Of 100 people in her job in 2025, ${(cnt.get('work') || 0) + (cnt.get('ai') || 0)} are still in it, ${cnt.get('new') || 0} moved to new jobs and ${cnt.get('out') || 0} are out of work.`;
+        p.append(b, s); story.appendChild(p);
+      }
+      story.scrollTop = story.scrollHeight;
+      $('hs-step').disabled = year >= 2035;
+    }
+
+    function persona() {
+      const st = settings();
+      $('hs-persona').textContent = `${st.name}, ${st.job.short.toLowerCase()}`;
+      $('hs-persona-sub').textContent = `${st.job.short} is ${Math.round(st.job.pw)}% women.`;
+      $('hs-pw').textContent = st.job.pw.toFixed(1) + '%';
+      $('hs-emp').textContent = fmtJobs(st.job.emp);
+      $('hs-beta').textContent = st.job.beta.toFixed(2);
+      $('hs-post').textContent = fmt(st.job.post, 1) + '%/yr';
+      $('hs-speed-o').value = SPEED[st.speed];
+      $('hs-rep-o').value = Math.round(st.rep * 100) + '% replace';
+    }
+
+    function vsChart() {
+      const st = settings(), el = $('hs-vs'), c = C();
+      $('hs-vs-f').textContent = `${st.job.short} (exposure ${st.job.beta.toFixed(2)})`;
+      $('hs-vs-m').textContent = `${st.hisJob.short} (exposure ${st.hisJob.beta.toFixed(2)})`;
+      const curve = (job) => { let s = 1; const out = [{ year: 2025, v: 1 }]; for (let t = 2026; t <= 2035; t++) { s *= 1 - hazard(t, st.speed, job, st.rep); out.push({ year: t, v: s }); } return out; };
+      const F = curve(st.job), M = curve(st.hisJob);
+      const { svg, W, H, m } = frame(el, 260, { t: 14, r: 56, b: 28, l: 50 });
+      const x = d3.scaleLinear().domain([2025, 2035]).range([m.l, W - m.r]);
+      const y = d3.scaleLinear().domain([Math.min(0.5, d3.min([...F, ...M], (d) => d.v) - 0.05), 1]).nice().range([H - m.b, m.t]);
+      svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(d3.format('.0%'))).call((g) => g.selectAll('text').attr('class', 'lbl'));
+      svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 5 : 10).tickFormat(d3.format('d')));
+      if (year > 2025) svg.append('line').attr('x1', x(year)).attr('x2', x(year)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', c.muted).attr('stroke-dasharray', '3 3');
+      [[F, c.f], [M, c.m]].forEach(([d, col]) => {
+        svg.append('path').datum(d).attr('d', d3.line().x((p) => x(p.year)).y((p) => y(p.v))).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 4);
+        svg.append('text').attr('class', 'val').attr('x', x(2035) + 7).attr('y', y(d[d.length - 1].v) + 4).attr('fill', col).text(Math.round(d[d.length - 1].v * 100) + '%');
+      });
+      svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+        .on('pointermove', (ev) => { const [mx] = d3.pointer(ev), t = Math.round(x.invert(mx)), i = t - 2025; if (i < 0 || i > 10) return; showTip(ev, String(t), [['Her job', Math.round(F[i].v * 100) + '% still in it'], ['His job', Math.round(M[i].v * 100) + '% still in it']]); })
+        .on('pointerleave', hideTip);
+    }
+
+    function rerun() { run = simulateRun(settings()); persona(); drawCrowd(); vsChart(); }
+    function stop() { clearInterval(timer); timer = null; $('hs-play').textContent = year >= 2035 ? 'Play again' : 'Play'; }
+    function step() { if (year >= 2035) { stop(); return; } year++; drawCrowd(); vsChart(); if (year >= 2035) stop(); }
+    $('hs-play').addEventListener('click', () => {
+      if (timer) { stop(); return; }
+      if (year >= 2035) { year = 2025; drawCrowd(); }
+      $('hs-play').textContent = 'Pause';
+      timer = setInterval(step, reduceMotion ? 1400 : 950);
+    });
+    $('hs-step').addEventListener('click', () => { stop(); step(); });
+    $('hs-reset').addEventListener('click', () => { stop(); seed += 1; year = 2025; $('hs-crowd').replaceChildren(); rerun(); });
+    ['hs-job', 'hs-his', 'hs-speed', 'hs-rep'].forEach((id) => $(id).addEventListener('input', () => { if (id === 'hs-job') $('hs-crowd').replaceChildren(); rerun(); }));
+    document.querySelectorAll('input[name=hs-sup]').forEach((i) => i.addEventListener('change', rerun));
+    $('hs-name').addEventListener('input', () => { persona(); drawCrowd(); });
+    rerun();
+    return () => vsChart();
+  }
+
 })();
