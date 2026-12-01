@@ -166,8 +166,8 @@
   function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
   /* ---------- load data, then draw whatever this page has ---------- */
-  const files = ['numbers', 'panel_units', 'annual_gap', 'annual_gap_ci', 'age_gap', 'ipums_education_gap', 'group_trends_baseline', 'hef_hem_occupations'];
-  Promise.all(files.map((f) => d3.csv(`data/${f}.csv`))).then(([numbers, panel, annual, annualCi, age, deg, trends, occs]) => {
+  const files = ['numbers', 'panel_units', 'annual_gap', 'annual_gap_ci', 'age_gap', 'ipums_education_gap', 'group_trends_baseline', 'hef_hem_occupations', 'sim_activities'];
+  Promise.all(files.map((f) => d3.csv(`data/${f}.csv`))).then(([numbers, panel, annual, annualCi, age, deg, trends, occs, acts]) => {
     const N = {};
     numbers.forEach((r) => { N[r.name] = { v: +r.value, d: r.display }; });
     fillNumbers(N);
@@ -184,7 +184,7 @@
     if ($('pewrows')) renders.push(() => pewRows(N));
     if ($('sim-proj')) renders.push(() => simProjection(annual, T));
     if ($('sim-hist')) renders.push(() => simPower(U));
-    if ($('hs-crowd')) renders.push(herShoes(occs, panel));
+    if ($('hs-crowd')) renders.push(herShoes(occs, panel, acts));
     renders.forEach((f) => f());
     // toggles and sliders
     const on = (sel, fn) => document.querySelectorAll(sel).forEach((i) => i.addEventListener('change', fn));
@@ -629,131 +629,327 @@
   /* ---------- Step into her shoes ---------- */
   function shortJob(t) {
     if (/Executive secretaries/.test(t) && t.includes('+')) return 'Secretary or administrative assistant';
-    return t.replace(/, except .*/, '').replace(/, all other/, '');
+    return t.replace(/, except .*/, '').replace(/, all other/, '').replace(/ \+ .*/, '');
   }
-  function herShoes(occs, panel) {
+  // Retraining paths: growing, low-exposure, mostly female occupations in our panel (real 2022-25 growth).
+  const DESTS = [
+    { match: /^Home health aides/, label: 'Nursing assistant or home health aide', train: 0, mult: 1.6, how: 'A short certificate, then start applying.' },
+    { match: /^Pharmacy technicians/, label: 'Pharmacy or medical technician', train: 1, mult: 1.6, how: 'One year of training first.' },
+    { match: /^Personal care aides/, label: 'Personal care aide', train: 0, mult: 1.9, how: 'Hiring is fast; little training needed.' },
+  ];
+  const PRESETS = { gentle: { speed: 2, rep: 10, sup: '0.6' }, middle: { speed: 3, rep: 40, sup: '0.35' }, rapid: { speed: 5, rep: 80, sup: '0.15' } };
+  const SPEED = ['', 'Slow', 'Steady', 'Medium', 'Fast', 'Very fast'];
+  const AI_SHARE = { ai: 0.75, mixed: 0.35, hands: 0.05 };
+
+  function herShoes(occs, panel, acts) {
     const byTitle = new Map(panel.map((r) => [r.title, r]));
-    const jobs = occs.map((o) => {
-      const p = byTitle.get(o.occupation);
-      const post = p ? cagr(+p.e2025, +p.e2022, 3) : 0;
-      return { group: o.group, title: o.occupation, short: shortJob(o.occupation), pw: +o.pct_women_2022, emp: +o.emp2022_k, beta: +o.beta_gpt4, post };
-    });
+    const actsBy = d3.group(acts, (a) => a.title);
+    const growth = (title) => { const p = byTitle.get(title); return p ? cagr(+p.e2025, +p.e2022, 3) : 0; };
+    const jobs = occs.map((o) => ({ group: o.group, title: o.occupation, short: shortJob(o.occupation), pw: +o.pct_women_2022, emp: +o.emp2022_k, beta: +o.beta_gpt4, post: growth(o.occupation) }));
     const hers = jobs.filter((j) => j.group === 'HEF').sort((a, b) => b.emp - a.emp);
     const his = jobs.filter((j) => j.group === 'HEM').sort((a, b) => b.emp - a.emp);
+    const dests = DESTS.map((d) => { const p = panel.find((r) => d.match.test(r.title)); return p && { ...d, title: p.title, beta: +p.beta_gpt4, growth: growth(p.title), emp: +p.e2022 }; }).filter(Boolean);
     const fill = (sel, list, def) => list.forEach((j) => { const o = new Option(`${j.short} (${fmtJobs(j.emp)} jobs)`, j.title); if (j.title === def) o.selected = true; sel.appendChild(o); });
     fill($('hs-job'), hers, hers[0].title);
     fill($('hs-his'), his, (his.find((j) => /Software developers/.test(j.title)) || his[0]).title);
-    const SPEED = ['', 'Slow', 'Steady', 'Medium', 'Fast', 'Very fast'];
-    let seed = 20261130, year = 2025, timer = null, run = null;
 
     const settings = () => ({
-      name: ($('hs-name').value || 'Maya').trim().slice(0, 20) || 'Maya',
+      name: ($('hs-name').value || '').trim().slice(0, 20) || 'Maya',
       job: hers.find((j) => j.title === $('hs-job').value), hisJob: his.find((j) => j.title === $('hs-his').value),
       speed: +$('hs-speed').value, rep: +$('hs-rep').value / 100, sup: +document.querySelector('input[name=hs-sup]:checked').value,
     });
-    const adoption = (t, s) => 1 / (1 + Math.exp(-(0.45 + 0.15 * s) * (t - (2033.25 - 1.25 * s))));
-    const hazard = (t, s, job, rep) => Math.min(0.9, rep * job.beta * Math.max(0, adoption(t, s) - adoption(t - 1, s)) * 1.25 + (job.post < 0 ? -job.post / 100 : 0));
+    const adoption = (t, s) => (t <= 2025 ? 0.02 : 1 / (1 + Math.exp(-(0.45 + 0.15 * s) * (t - (2033.25 - 1.25 * s)))));
+    const baseHaz = (t, st, job) => Math.min(0.9, st.rep * job.beta * Math.max(0, adoption(t, st.speed) - adoption(t - 1, st.speed)) * 1.25 + (job.post < 0 ? -job.post / 100 : 0));
 
-    function simulateRun(st) {
-      const R = rng(seed + st.job.title.length * 7919);
-      const nW = Math.round(st.job.pw);
+    /* ----- game engine ----- */
+    function newGame(st, job, seed) {
+      const R = rng(seed + job.title.length * 7919);
+      const nW = Math.round(job.pw);
       const order = d3.shuffle(d3.range(100).map((i) => (i < nW ? 'w' : 'm')), R);
       const herIdx = 44; order[herIdx] = 'w';
-      const people = order.map((sex, i) => ({ sex, adopt: R(), state: 'work', you: i === herIdx }));
-      const years = [{ year: 2025, states: people.map((p) => p.state), events: [] }];
-      let announced = false;
-      for (let t = 2026; t <= 2035; t++) {
-        const A = adoption(t, st.speed), h = hazard(t, st.speed, st.job, st.rep), ev = [];
-        let lost = 0, found = 0;
-        const her = people[herIdx], herBefore = her.state;
-        people.forEach((p) => {
-          if (p.state === 'out') { if (R() < st.sup) { p.state = 'new'; found++; } return; }
-          if (p.state === 'new') return;
-          if (R() < h) { p.state = 'out'; p.outYear = t; lost++; return; }
-          if (p.adopt < A) p.state = 'ai';
-        });
-        if (!announced && A > 0.1) { announced = true; ev.push(['', `AI tools reach ${st.name}'s workplace. They can now handle about ${Math.round(st.job.beta * A * 100)}% of the tasks in her job.`]); }
-        if (her.state !== herBefore) {
-          if (her.state === 'ai') ev.push(['you', `${st.name} starts working with AI every day. It drafts and sorts work she used to do by hand.`]);
-          if (her.state === 'out') ev.push(['you', `${st.name}'s position is cut. Her office now needs fewer people to do the same work.`]);
-          if (her.state === 'new') ev.push(['you', `${st.name} finishes retraining and starts a new job outside her old occupation.`]);
-        }
-        if (lost) ev.push(['', `${lost} of her ${lost === 1 ? 'coworkers loses' : 'coworkers lose'} their jobs this year.`]);
-        if (found) ev.push(['', `${found} ${found === 1 ? 'person who' : 'people who'} lost jobs ${found === 1 ? 'finds' : 'find'} new work.`]);
-        if (!ev.length) ev.push(['', `A quiet year. AI is used by about ${Math.round(A * 100)}% of workplaces like hers.`]);
-        years.push({ year: t, A, states: people.map((p) => p.state), events: ev });
+      const people = order.map((sex, i) => ({ sex, adopt: R(), course: false, state: 'work', you: i === herIdx }));
+      const G = { st, job, R, year: 2025, people, herIdx, choices: { course: null, mid: null, after: null }, dest: null, trainYear: null, t1: null, pre: [], lostTotal: 0, herOutYear: null, herAIyear: null, herNewYear: null, yearsInJob: 0, history: [] };
+      G.history.push(snapshot(G, []));
+      return G;
+    }
+    const her = (G) => G.people[G.herIdx];
+    const employed = (p) => p.state === 'work' || p.state === 'ai';
+    function herMult(G) { return G.choices.mid === 'aiteam' ? (G.choices.course ? 0.6 : 0.85) : 1; }
+    function herRisk(G, t) { const p = her(G); if (!employed(p)) return 0; return Math.min(0.95, baseHaz(t, G.st, G.job) * (p.course ? 0.65 : 1) * herMult(G)); }
+    function herReemp(G, t) {
+      const A = adoption(t, G.st.speed), sup = G.st.sup, early = G.choices.mid === 'retrain' ? 1.8 : 1;
+      if (G.dest) return G.trainYear === t ? 0 : Math.min(0.95, sup * G.dest.mult * early);
+      return Math.min(0.95, (sup * (1 - 0.5 * A) + 0.05) * early);
+    }
+    function pending(G) {
+      if (G.year >= 2035) return null;
+      const t = G.year + 1, A = adoption(t, G.st.speed), p = her(G);
+      if (G.choices.course === null && employed(p) && A > 0.12) return 'course';
+      if (G.choices.course !== null && G.choices.mid === null && employed(p) && G.t1 && t >= G.t1 + 2 && (G.lostTotal >= 4 || t >= 2031)) return 'mid';
+      if (p.state === 'out' && G.choices.after === null) return 'after';
+      return null;
+    }
+    function decide(G, key, val) {
+      G.choices[key] = val;
+      if (key === 'course' && val) her(G).course = true;
+      if (key === 'after' && val !== 'search') { G.dest = dests[val]; if (G.dest.train) G.trainYear = G.year + 1; }
+    }
+    function snapshot(G, events) { return { year: G.year, A: adoption(G.year, G.st.speed), states: G.people.map((p) => p.state), risk: herRisk(G, G.year + 1), events, herState: her(G).state }; }
+    function advance(G) {
+      const t = ++G.year, A = adoption(t, G.st.speed), h0 = baseHaz(t, G.st, G.job), ev = [], nm = G.st.name;
+      const me = her(G), before = me.state;
+      if (!G.t1 && A > 0.12) {
+        G.t1 = t;
+        G.people.forEach((p) => { if (!p.you && G.R() < 0.35) p.course = true; });
+        ev.push(['', `AI tools arrive at ${nm}'s workplace. They can already handle about ${Math.round(G.job.beta * A * 100)}% of the tasks in her job.`]);
       }
-      return { people, years, herIdx };
+      ev.push(...G.pre); G.pre = [];
+      let lost = 0, found = 0;
+      G.people.forEach((p) => {
+        if (p.state === 'out') {
+          const ch = p.you ? herReemp(G, t) : G.st.sup;
+          if (G.R() < ch) { p.state = 'new'; found++; }
+          return;
+        }
+        if (p.state === 'new') return;
+        const h = h0 * (p.course ? 0.65 : 1) * (p.you ? herMult(G) : 1);
+        if (G.R() < h) { p.state = 'out'; lost++; return; }
+        if (p.adopt < A || (p.course && A > 0.12)) p.state = 'ai';
+      });
+      G.lostTotal += lost;
+      if (employed(me)) G.yearsInJob++;
+      if (me.state !== before) {
+        if (me.state === 'ai') { G.herAIyear = t; ev.push(['you', `${nm} now works with AI every day. It drafts and sorts work she used to do by hand.`]); }
+        if (me.state === 'out') { G.herOutYear = t; ev.push(['you', `${nm}'s position is cut. Her office now needs fewer people for the same work.`]); }
+        if (me.state === 'new') { G.herNewYear = t; ev.push(['you', G.dest ? `${nm} starts work as a ${G.dest.label.toLowerCase()}.` : `${nm} lands a similar office job at another employer.`]); }
+      } else if (me.state === 'out' && G.trainYear === t) ev.push(['you', `${nm} spends the year in training to become a ${G.dest.label.toLowerCase()}.`]);
+      if (lost) ev.push(['', `${lost} ${lost === 1 ? 'coworker loses a job' : 'coworkers lose their jobs'} this year.`]);
+      if (found) ev.push(['', `${found} ${found === 1 ? 'person who was let go finds' : 'people who were let go find'} new work.`]);
+      if (!ev.length) ev.push(['', `A quiet year. About ${Math.round(A * 100)}% of workplaces like hers now use AI.`]);
+      G.history.push(snapshot(G, ev));
+    }
+    function playOut(G, policy) {
+      while (G.year < 2035) { const k = pending(G); if (k) decide(G, k, policy[k]); else advance(G); }
+      return her(G).state;
+    }
+    function lives(st, job, policy, n) {
+      const c = { in: 0, new: 0, out: 0 };
+      for (let i = 0; i < n; i++) { const s = playOut(newGame(st, job, 1000 + i * 31), policy); c[s === 'new' ? 'new' : s === 'out' ? 'out' : 'in']++; }
+      return { in: c.in / n, new: c.new / n, out: c.out / n };
     }
 
-    function drawCrowd() {
-      const st = settings(), y = run.years[year - 2025], el = $('hs-crowd');
-      if (el.childElementCount !== 100) {
-        el.replaceChildren();
-        run.people.forEach((p, i) => {
-          const s = icon(p.sex === 'w' ? 'i-woman' : 'i-man');
-          s.dataset.i = i;
-          if (p.you) { s.classList.add('you-ring'); const t = document.createElementNS(NS, 'title'); s.appendChild(t); }
-          el.appendChild(s);
-        });
-      }
-      [...el.children].forEach((s, i) => {
-        const state = y.states[i];
-        s.setAttribute('class', (state === 'work' ? 'w' : state === 'ai' ? 'ai' : state === 'out' ? 'out' : 'new') + (run.people[i].you ? ' you-ring' : ''));
-        if (run.people[i].you) s.querySelector('title').textContent = st.name;
-      });
-      const cnt = d3.rollup(y.states, (v) => v.length, (d) => d);
-      $('hs-t-work').textContent = cnt.get('work') || 0; $('hs-t-ai').textContent = cnt.get('ai') || 0;
-      $('hs-t-out').textContent = cnt.get('out') || 0; $('hs-t-new').textContent = cnt.get('new') || 0;
-      $('hs-year').firstChild.nodeValue = String(year);
-      $('hs-year').querySelector('small').textContent = year === 2025 ? 'before AI spreads' : `AI in ${Math.round(y.A * 100)}% of workplaces`;
-      // story
-      const story = $('hs-story'); story.replaceChildren();
-      const intro = document.createElement('p');
-      intro.innerHTML = '<b>2025</b><span></span>';
-      intro.querySelector('span').textContent = `Meet ${st.name}. She works as a ${st.job.short.toLowerCase()}, one of ${fmtJobs(st.job.emp)} people in this job, ${Math.round(st.job.pw)}% of them women. She's outlined in the crowd. Press Play.`;
-      story.appendChild(intro);
-      run.years.slice(1, year - 2025 + 1).forEach((yy) => yy.events.forEach(([kind, text]) => {
-        const p = document.createElement('p'); if (kind === 'you') p.className = 'you-line';
-        const b = document.createElement('b'); b.textContent = yy.year; const s = document.createElement('span'); s.textContent = text;
-        p.append(b, s); story.appendChild(p);
-      }));
-      if (year === 2035) {
-        const her = y.states[run.herIdx];
-        const fate = her === 'out' ? `${st.name} is still looking for work.` : her === 'new' ? `${st.name} has rebuilt her career in a new job.` : her === 'ai' ? `${st.name} still has her job, now working alongside AI.` : `${st.name} still has her job.`;
-        const p = document.createElement('p'); p.className = 'end';
-        const b = document.createElement('b'); b.textContent = '2035'; const s = document.createElement('span');
-        s.textContent = `${fate} Of 100 people in her job in 2025, ${(cnt.get('work') || 0) + (cnt.get('ai') || 0)} are still in it, ${cnt.get('new') || 0} moved to new jobs and ${cnt.get('out') || 0} are out of work.`;
-        p.append(b, s); story.appendChild(p);
-      }
-      story.scrollTop = story.scrollHeight;
-      $('hs-step').disabled = year >= 2035;
-    }
+    /* ----- interactive UI ----- */
+    let seed = 20261130, G = null, timer = null;
+    const label = { work: 'Working', ai: 'Working with AI', out: 'Lost her job', new: 'New job' };
 
     function persona() {
       const st = settings();
       $('hs-persona').textContent = `${st.name}, ${st.job.short.toLowerCase()}`;
-      $('hs-persona-sub').textContent = `${st.job.short} is ${Math.round(st.job.pw)}% women.`;
+      $('hs-persona-sub').textContent = `One of ${fmtJobs(st.job.emp)} people in this job. ${Math.round(st.job.pw)}% of them are women.`;
       $('hs-pw').textContent = st.job.pw.toFixed(1) + '%';
       $('hs-emp').textContent = fmtJobs(st.job.emp);
       $('hs-beta').textContent = st.job.beta.toFixed(2);
       $('hs-post').textContent = fmt(st.job.post, 1) + '%/yr';
       $('hs-speed-o').value = SPEED[st.speed];
-      $('hs-rep-o').value = Math.round(st.rep * 100) + '% replace';
+      $('hs-rep-o').value = Math.round(st.rep * 100) + '%';
     }
+    function hud(snap) {
+      const st = G.st, p = her(G);
+      $('hs-year').firstChild.nodeValue = String(G.year);
+      $('hs-year').querySelector('small').textContent = G.year === 2025 ? 'before AI spreads' : G.year === 2035 ? 'ten years on' : `year ${G.year - 2025} of 10`;
+      $('hs-adopt-bar').style.width = Math.round(snap.A * 100) + '%'; $('hs-adopt').textContent = Math.round(snap.A * 100) + '%';
+      const r = G.year < 2035 ? herRisk(G, G.year + 1) : 0;
+      $('hs-risk-bar').style.width = Math.min(100, Math.round(r * 100 * 2.5)) + '%'; $('hs-risk').textContent = employed(p) ? Math.round(r * 100) + '%' : '—';
+      const stEl = $('hs-status');
+      const training = p.state === 'out' && G.trainYear && G.year < G.trainYear + 1 && G.year >= G.trainYear;
+      stEl.className = 'status ' + (training ? 'training' : p.state === 'work' ? '' : p.state);
+      stEl.textContent = training ? 'In training' : p.state === 'new' && G.dest ? 'New job: ' + G.dest.label.split(' or ')[0] : label[p.state];
+    }
+    function crowd(snap) {
+      const el = $('hs-crowd');
+      if (el.childElementCount !== 100) {
+        el.replaceChildren();
+        G.people.forEach((p) => { const s = icon(p.sex === 'w' ? 'i-woman' : 'i-man'); if (p.you) s.appendChild(document.createElementNS(NS, 'title')); el.appendChild(s); });
+      }
+      [...el.children].forEach((s, i) => {
+        const state = snap.states[i];
+        s.setAttribute('class', (state === 'work' ? 'w' : state === 'ai' ? 'ai' : state === 'out' ? 'out' : 'new') + (G.people[i].you ? ' you-ring' : ''));
+        if (G.people[i].you) s.querySelector('title').textContent = G.st.name + ' (you)';
+      });
+      const cnt = d3.rollup(snap.states, (v) => v.length, (d) => d);
+      $('hs-t-work').textContent = cnt.get('work') || 0; $('hs-t-ai').textContent = cnt.get('ai') || 0;
+      $('hs-t-out').textContent = cnt.get('out') || 0; $('hs-t-new').textContent = cnt.get('new') || 0;
+    }
+    function workday(snap) {
+      const st = G.st, p = her(G), box = $('hs-wd'); box.replaceChildren();
+      let title = st.job.title, jobName = st.job.short;
+      if (p.state === 'out') {
+        $('hs-wd-title').textContent = `${st.name}'s day`;
+        const d = document.createElement('div'); d.className = 'wd-off';
+        d.textContent = G.trainYear === G.year ? `In training to become a ${G.dest.label.toLowerCase()}.` : G.dest ? `Applying for jobs as a ${G.dest.label.toLowerCase()}.` : 'Out of work and looking for a new job.';
+        box.appendChild(d); $('hs-wd-sub').textContent = 'No workday to show while she is out of work.'; return;
+      }
+      if (p.state === 'new' && G.dest) { title = G.dest.title; jobName = G.dest.label; }
+      const list = actsBy.get(title);
+      $('hs-wd-title').textContent = `${st.name}'s workday`;
+      $('hs-wd-sub').textContent = `${jobName}: the six most important activities in O*NET, sized by importance.`;
+      if (!list) { const d = document.createElement('div'); d.className = 'wd-off'; d.textContent = 'O*NET has no activity list for this job.'; box.appendChild(d); return; }
+      const A = p.state === 'work' ? snap.A * 0.3 : snap.A;
+      const tot = d3.sum(list, (a) => +a.importance);
+      let aiH = 0, helpH = 0;
+      list.forEach((a) => {
+        const hrs = 8 * (+a.importance) / tot, sh = AI_SHARE[a.exposure] * A, does = sh * st.rep, help = sh * (1 - st.rep);
+        aiH += hrs * does; helpH += hrs * help;
+        const row = document.createElement('div'); row.className = 'wd-row';
+        const l = document.createElement('div'); l.className = 'wl';
+        const n = document.createElement('span'); n.textContent = a.activity;
+        const e = document.createElement('em'); e.textContent = `${hrs.toFixed(1)} h · ${a.exposure === 'ai' ? 'AI-exposed' : a.exposure === 'hands' ? 'hands-on' : 'partly exposed'}`;
+        l.append(n, e);
+        const bar = document.createElement('div'); bar.className = 'wd-bar';
+        [['her', 1 - sh], ['help', help], ['aido', does]].forEach(([c, w]) => { const i = document.createElement('i'); i.className = c; i.style.width = (w * 100).toFixed(1) + '%'; bar.appendChild(i); });
+        row.append(l, bar); box.appendChild(row);
+      });
+      const sum = document.createElement('p'); sum.className = 'wd-sum';
+      sum.textContent = A < 0.03 ? 'No AI yet: she does all eight hours herself.' : `Of her 8 hours, AI now does about ${aiH.toFixed(1)} h and helps with ${helpH.toFixed(1)} h more.`;
+      box.appendChild(sum);
+    }
+    function story() {
+      const st = G.st, el = $('hs-story'); el.replaceChildren();
+      const line = (yr, text, cls) => { const p = document.createElement('p'); if (cls) p.className = cls; const b = document.createElement('b'); b.textContent = yr; const s = document.createElement('span'); s.textContent = text; p.append(b, s); el.appendChild(p); };
+      line('2025', `Meet ${st.name}. She works as a ${st.job.short.toLowerCase()}, one of ${fmtJobs(st.job.emp)} people in this job. She's outlined in red among her coworkers. Press Play: you'll make her big decisions.`);
+      G.history.slice(1).forEach((h) => h.events.forEach(([k, t]) => line(h.year, t, k === 'you' ? 'you-line' : k === 'choice' ? 'choice-line' : '')));
+      G.pre.forEach(([, t]) => line(G.year + 1, t, 'choice-line'));
+      el.scrollTop = el.scrollHeight;
+    }
+    function draw() {
+      const snap = G.history[G.history.length - 1];
+      hud(snap); crowd(snap); workday(snap); story();
+      $('hs-step').disabled = G.year >= 2035;
+      if (G.year >= 2035) report(); else $('hs-report').hidden = true;
+    }
+
+    function showChoice(key) {
+      const st = G.st, t = G.year + 1, box = $('hs-choice'), opts = $('hs-ch-opts');
+      opts.replaceChildren();
+      $('hs-ch-k').textContent = `Your call · ${t}`;
+      const add = (title, sub, val) => {
+        const b = document.createElement('button'); b.type = 'button';
+        const bb = document.createElement('b'); bb.textContent = title; const s = document.createElement('span'); s.textContent = sub;
+        b.append(bb, s);
+        b.addEventListener('click', () => {
+          decide(G, key, val);
+          G.pre.push(['choice', `You chose: ${title}.`]);
+          box.hidden = true; draw(); odds();
+          if (playing) tick();
+        });
+        opts.appendChild(b);
+      };
+      if (key === 'course') {
+        $('hs-ch-q').textContent = 'AI is coming to the office. There is a weekend training course.';
+        $('hs-ch-text').textContent = `About a third of ${st.name}'s coworkers sign up. It takes six Saturdays.`;
+        add('Take the course', 'Learn the tools. Cuts her yearly risk of being let go by about a third.', true);
+        add('Skip it', 'Keep her weekends. Her risk stays where it is.', false);
+      } else if (key === 'mid') {
+        $('hs-ch-q').textContent = G.lostTotal ? `Rumors of more cuts. ${G.lostTotal} coworkers have already been let go.` : 'Rumors of cuts. Management is reviewing every team.';
+        $('hs-ch-text').textContent = `${st.name}'s manager hints the team will shrink again. What does she do?`;
+        add('Join the AI team', `Volunteer to run the new tools. Cuts her risk by ${G.choices.course ? '40%' : '15% (40% with the course)'}.`, 'aiteam');
+        add('Start night classes', 'Retrain on the side. If she is let go, she finds new work much faster.', 'retrain');
+        add('Stay put', 'Keep her head down and hope it passes.', 'stay');
+      } else {
+        $('hs-ch-q').textContent = `${st.name} has been let go. What's next?`;
+        $('hs-ch-text').textContent = 'These paths are real jobs from our data, with their actual 2022–25 growth and AI exposure.';
+        dests.forEach((d, i) => add(`Retrain as a ${d.label.toLowerCase()}`, `Grew ${fmt(d.growth, 1)}% a year; AI exposure ${d.beta.toFixed(2)}. ${d.how}`, i));
+        add('Look for a similar office job', 'No retraining. Harder as AI spreads through other offices too.', 'search');
+      }
+      box.hidden = false;
+      const first = opts.querySelector('button'); if (first) first.focus({ preventScroll: true });
+      box.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+
+    let playing = false;
+    function tick() {
+      clearTimeout(timer);
+      if (G.year >= 2035) { stopPlay(); return; }
+      const k = pending(G);
+      if (k) { showChoice(k); return; }
+      advance(G); draw(); vsChart();
+      if (G.year >= 2035) { stopPlay(); return; }
+      if (playing) timer = setTimeout(tick, reduceMotion ? 1500 : 1100);
+    }
+    function stopPlay() { playing = false; clearTimeout(timer); $('hs-play').textContent = G && G.year >= 2035 ? 'Play again' : 'Play'; }
+    $('hs-play').addEventListener('click', () => {
+      if (playing) { stopPlay(); return; }
+      if (G.year >= 2035) newRun(seed + 1);
+      playing = true; $('hs-play').textContent = 'Pause'; tick();
+    });
+    $('hs-step').addEventListener('click', () => { stopPlay(); if ($('hs-choice').hidden) tick(); });
+    $('hs-reset').addEventListener('click', () => { stopPlay(); newRun(seed + 1); });
+
+    function newRun(s) {
+      seed = s; stopPlay();
+      const st = settings(); G = newGame(st, st.job, seed);
+      $('hs-crowd').replaceChildren(); $('hs-choice').hidden = true;
+      persona(); draw(); vsChart(); odds();
+    }
+
+    function report() {
+      const st = G.st, p = her(G), box = $('hs-report'), badge = $('hs-rp-badge');
+      const s = p.state;
+      badge.className = 'rp-badge ' + (s === 'work' ? '' : s);
+      badge.textContent = s === 'ai' ? 'Kept her job, with AI' : s === 'work' ? 'Kept her job' : s === 'new' ? 'New career' : 'Out of work';
+      $('hs-rp-title').textContent = s === 'new' ? (G.dest ? `${st.name} rebuilt her career as a ${G.dest.label.toLowerCase()}.` : `${st.name} found a similar job at another employer.`)
+        : s === 'out' ? `${st.name} is still looking for work.` : `${st.name} is still a ${st.job.short.toLowerCase()} in 2035.`;
+      const ch = [];
+      if (G.choices.course !== null) ch.push(G.choices.course ? 'took the AI course' : 'skipped the AI course');
+      if (G.choices.mid) ch.push({ aiteam: 'joined the AI team', retrain: 'started night classes', stay: 'stayed put' }[G.choices.mid]);
+      if (G.choices.after !== null) ch.push(G.dest ? `retrained as a ${G.dest.label.toLowerCase()}` : 'looked for a similar office job');
+      const pol = policyNow();
+      const o = lives(st, st.job, pol, 1000);
+      const share = s === 'new' ? o.new : s === 'out' ? o.out : o.in;
+      $('hs-rp-text').textContent = `${ch.length ? 'She ' + ch.join(', then ') + '.' : 'She never faced a big decision.'} Out of 1,000 women in her job making the same choices, ${Math.round(share * 100)}% ended up where she did.`;
+      const snap = G.history[G.history.length - 1];
+      const still = snap.states.filter((x) => x === 'work' || x === 'ai').length;
+      const stats = [[G.yearsInJob + ' of 10', 'years in her original job'], [G.herAIyear ? String(G.herAIyear) : 'Never', 'year she started using AI'], [still + ' of 100', 'coworkers still in the job'], [G.lostTotal + '', 'coworkers let go along the way']];
+      const wrap = $('hs-rp-stats'); wrap.replaceChildren();
+      stats.forEach(([b, t]) => { const d = document.createElement('div'); const bb = document.createElement('b'); bb.textContent = b; const ss = document.createElement('span'); ss.textContent = t; d.append(bb, ss); wrap.appendChild(d); });
+      box.hidden = false;
+    }
+
+    function policyNow() {
+      return { course: G.choices.course ?? false, mid: G.choices.mid ?? 'stay', after: G.choices.after ?? 'search' };
+    }
+    function odds() {
+      const st = G.st, el = $('hs-odds'); el.replaceChildren();
+      const rows = [
+        ['you', `${st.name}: your choices so far`, 'Choices you haven’t made yet count as doing nothing', st.job, policyNow()],
+        ['', 'Played it safe', 'AI course, then joined the AI team', st.job, { course: true, mid: 'aiteam', after: 0 }],
+        ['', 'Planned an exit', 'AI course, then night classes', st.job, { course: true, mid: 'retrain', after: 0 }],
+        ['', 'Did nothing', 'No course, stayed put, looked for the same kind of job', st.job, { course: false, mid: 'stay', after: 'search' }],
+        ['him', `Him: ${st.hisJob.short.toLowerCase()}`, 'A man in this job who does nothing, same rules', st.hisJob, { course: false, mid: 'stay', after: 'search' }],
+      ];
+      rows.forEach(([cls, lab, sub, job, pol]) => {
+        const o = lives(st, job, pol, 1000);
+        const r = document.createElement('div'); r.className = 'odds-row ' + cls;
+        const l = document.createElement('div'); l.className = 'ol'; l.textContent = lab; const sm = document.createElement('small'); sm.textContent = sub; l.appendChild(sm);
+        const bar = document.createElement('div'); bar.className = 'odds-bar';
+        [['in', o.in, 'in job'], ['nw', o.new, 'new job'], ['ot', o.out, 'out']].forEach(([c, v, t]) => { const i = document.createElement('i'); i.className = c; i.style.width = (v * 100).toFixed(1) + '%'; i.textContent = v >= 0.09 ? Math.round(v * 100) + '%' : ''; i.title = `${Math.round(v * 100)}% ${t}`; bar.appendChild(i); });
+        r.append(l, bar); el.appendChild(r);
+      });
+    }
+    $('hs-mc').addEventListener('click', odds);
 
     function vsChart() {
       const st = settings(), el = $('hs-vs'), c = C();
       $('hs-vs-f').textContent = `${st.job.short} (exposure ${st.job.beta.toFixed(2)})`;
       $('hs-vs-m').textContent = `${st.hisJob.short} (exposure ${st.hisJob.beta.toFixed(2)})`;
-      const curve = (job) => { let s = 1; const out = [{ year: 2025, v: 1 }]; for (let t = 2026; t <= 2035; t++) { s *= 1 - hazard(t, st.speed, job, st.rep); out.push({ year: t, v: s }); } return out; };
+      const curve = (job) => { let s = 1; const out = [{ year: 2025, v: 1 }]; for (let t = 2026; t <= 2035; t++) { s *= 1 - baseHaz(t, st, job); out.push({ year: t, v: s }); } return out; };
       const F = curve(st.job), M = curve(st.hisJob);
       const { svg, W, H, m } = frame(el, 260, { t: 14, r: 56, b: 28, l: 50 });
       const x = d3.scaleLinear().domain([2025, 2035]).range([m.l, W - m.r]);
       const y = d3.scaleLinear().domain([Math.min(0.5, d3.min([...F, ...M], (d) => d.v) - 0.05), 1]).nice().range([H - m.b, m.t]);
       svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(d3.format('.0%'))).call((g) => g.selectAll('text').attr('class', 'lbl'));
       svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 5 : 10).tickFormat(d3.format('d')));
-      if (year > 2025) svg.append('line').attr('x1', x(year)).attr('x2', x(year)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', c.muted).attr('stroke-dasharray', '3 3');
+      if (G && G.year > 2025) svg.append('line').attr('x1', x(G.year)).attr('x2', x(G.year)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', c.muted).attr('stroke-dasharray', '3 3');
       [[F, c.f], [M, c.m]].forEach(([d, col]) => {
         svg.append('path').datum(d).attr('d', d3.line().x((p) => x(p.year)).y((p) => y(p.v))).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 4);
         svg.append('text').attr('class', 'val').attr('x', x(2035) + 7).attr('y', y(d[d.length - 1].v) + 4).attr('fill', col).text(Math.round(d[d.length - 1].v * 100) + '%');
@@ -763,22 +959,21 @@
         .on('pointerleave', hideTip);
     }
 
-    function rerun() { run = simulateRun(settings()); persona(); drawCrowd(); vsChart(); }
-    function stop() { clearInterval(timer); timer = null; $('hs-play').textContent = year >= 2035 ? 'Play again' : 'Play'; }
-    function step() { if (year >= 2035) { stop(); return; } year++; drawCrowd(); vsChart(); if (year >= 2035) stop(); }
-    $('hs-play').addEventListener('click', () => {
-      if (timer) { stop(); return; }
-      if (year >= 2035) { year = 2025; drawCrowd(); }
-      $('hs-play').textContent = 'Pause';
-      timer = setInterval(step, reduceMotion ? 1400 : 950);
-    });
-    $('hs-step').addEventListener('click', () => { stop(); step(); });
-    $('hs-reset').addEventListener('click', () => { stop(); seed += 1; year = 2025; $('hs-crowd').replaceChildren(); rerun(); });
-    ['hs-job', 'hs-his', 'hs-speed', 'hs-rep'].forEach((id) => $(id).addEventListener('input', () => { if (id === 'hs-job') $('hs-crowd').replaceChildren(); rerun(); }));
-    document.querySelectorAll('input[name=hs-sup]').forEach((i) => i.addEventListener('change', rerun));
-    $('hs-name').addEventListener('input', () => { persona(); drawCrowd(); });
-    rerun();
-    return () => vsChart();
+    // settings and presets restart the story
+    const restart = () => { document.querySelectorAll('.preset').forEach((b) => b.classList.remove('on')); newRun(seed); };
+    ['hs-job', 'hs-his', 'hs-speed', 'hs-rep'].forEach((id) => $(id).addEventListener('change', restart));
+    ['hs-speed', 'hs-rep'].forEach((id) => $(id).addEventListener('input', persona));
+    document.querySelectorAll('input[name=hs-sup]').forEach((i) => i.addEventListener('change', restart));
+    $('hs-name').addEventListener('input', () => { if (!G) return; G.st.name = settings().name; persona(); draw(); });
+    document.querySelectorAll('.preset').forEach((b) => b.addEventListener('click', () => {
+      const p = PRESETS[b.dataset.preset];
+      $('hs-speed').value = p.speed; $('hs-rep').value = p.rep;
+      document.querySelector(`input[name=hs-sup][value="${p.sup}"]`).checked = true;
+      newRun(seed);
+      document.querySelectorAll('.preset').forEach((x) => x.classList.toggle('on', x === b));
+    }));
+    newRun(seed);
+    return () => { vsChart(); };
   }
 
 })();

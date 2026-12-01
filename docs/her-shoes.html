@@ -17,13 +17,18 @@
   <nav class="bar2" aria-label="Pages in this part"><div class="wrap"></div></nav>
 </header>
 <main>
-<section class="page-head"><div class="wrap">
+<section class="page-head hs-head"><div class="wrap">
   <p class="eyebrow">Simulators · Featured</p>
   <h1><svg class="h-i"><use href="#i-woman"/></svg>Step into her shoes</h1>
-  <p class="sub">Pick a woman's AI-exposed job and watch AI spread through her workplace, one year at a time. Her job's exposure, size and recent trend are real. The rules of the game are a thought experiment.</p>
+  <p class="sub">You are a woman in one of America's most AI-exposed jobs. It's 2025. Over the next ten years AI spreads through workplaces like yours, and you make the calls. Her job's size, share of women, recent trend and daily tasks are real data. The rules of the game are a thought experiment.</p>
 </div></section>
 <section class="page-body"><div class="wrap">
-
+<div class="presets" role="group" aria-label="Scenario presets">
+  <span class="ctl-l">Pick a future:</span>
+  <button type="button" class="preset" data-preset="gentle"><b>AI as a helper</b><span>Slow spread, rarely replaces, strong retraining</span></button>
+  <button type="button" class="preset on" data-preset="middle"><b>Middle path</b><span>Medium spread, sometimes replaces</span></button>
+  <button type="button" class="preset" data-preset="rapid"><b>Rapid replacement</b><span>Fast spread, mostly replaces, little support</span></button>
+</div>
 <div class="shoes">
   <form class="controls" id="hs-form" aria-label="Simulator settings" onsubmit="return false">
     <div class="ctl"><label for="hs-name">Her name</label><input type="text" id="hs-name" value="Maya" maxlength="20" autocomplete="off"></div>
@@ -36,46 +41,91 @@
       <div><span>Growth 2022–25</span><b id="hs-post">—</b></div>
     </div>
     <div class="ctl"><label for="hs-speed">How fast workplaces adopt AI: <output id="hs-speed-o">Medium</output></label><input type="range" id="hs-speed" min="1" max="5" step="1" value="3" class="r-ai"></div>
-    <div class="ctl"><label for="hs-rep">AI replaces workers vs. helps them: <output id="hs-rep-o">40% replace</output></label><input type="range" id="hs-rep" min="0" max="100" step="10" value="40" class="r-f"></div>
-    <div class="ctl"><span class="ctl-l">Retraining support</span><div class="seg" role="radiogroup" aria-label="Retraining support"><label><input type="radio" name="hs-sup" value="0.15"><span>None</span></label><label><input type="radio" name="hs-sup" value="0.35" checked><span>Some</span></label><label><input type="radio" name="hs-sup" value="0.6"><span>Strong</span></label></div></div>
+    <div class="ctl"><label for="hs-rep">When AI arrives, it replaces work: <output id="hs-rep-o">40%</output></label><input type="range" id="hs-rep" min="0" max="100" step="10" value="40" class="r-f"><small>The rest of the time it helps people do their work.</small></div>
+    <div class="ctl"><span class="ctl-l">Retraining and job-search support</span><div class="seg" role="radiogroup" aria-label="Support"><label><input type="radio" name="hs-sup" value="0.15"><span>Little</span></label><label><input type="radio" name="hs-sup" value="0.35" checked><span>Some</span></label><label><input type="radio" name="hs-sup" value="0.6"><span>Strong</span></label></div></div>
     <div class="ctl"><label for="hs-his">Compare with a man's job</label><select id="hs-his"></select></div>
+    <p class="note">Changing a setting starts her story over.</p>
   </form>
+
   <div class="stage">
-    <div class="stage-top">
+    <div class="hud">
       <div class="year" id="hs-year">2025<small>before AI spreads</small></div>
-      <div class="play"><button type="button" class="btn" id="hs-play">Play</button><button type="button" class="btn ghost" id="hs-step">Next year</button><button type="button" class="btn ghost" id="hs-reset">Restart</button></div>
+      <div class="meters">
+        <div class="meter"><span>AI in workplaces like hers</span><div class="mbar"><i id="hs-adopt-bar"></i></div><b id="hs-adopt">0%</b></div>
+        <div class="meter risk"><span>Her risk of losing the job this year</span><div class="mbar"><i id="hs-risk-bar"></i></div><b id="hs-risk">0%</b></div>
+      </div>
+      <div class="status" id="hs-status">Working</div>
     </div>
-    <div class="key"><span><i class="k-w"></i>Working</span><span><i class="k-ai"></i>Working with AI</span><span><i class="k-out"></i>Lost the job</span><span><i class="k-new"></i>Moved to a new job</span><span>Figure shape: woman or man</span></div>
-    <div class="crowd" id="hs-crowd" role="img" aria-label="100 workers in her occupation"></div>
-    <div class="tally">
-      <div><b id="hs-t-work">—</b><span>working</span></div>
-      <div><b id="hs-t-ai">—</b><span>working with AI</span></div>
-      <div><b id="hs-t-out">—</b><span>lost the job</span></div>
-      <div><b id="hs-t-new">—</b><span>moved to a new job</span></div>
+    <div class="play"><button type="button" class="btn" id="hs-play">Play</button><button type="button" class="btn ghost" id="hs-step">Next year</button><button type="button" class="btn ghost" id="hs-reset">Start over</button></div>
+
+    <div class="choice" id="hs-choice" hidden>
+      <p class="ch-k" id="hs-ch-k">Your call</p>
+      <h3 id="hs-ch-q">—</h3>
+      <p id="hs-ch-text">—</p>
+      <div class="ch-opts" id="hs-ch-opts"></div>
+    </div>
+
+    <div class="stage-grid">
+      <div class="workday">
+        <h3 id="hs-wd-title">Her workday</h3>
+        <p class="note" id="hs-wd-sub">Her job's six most important activities (O*NET), sized by importance.</p>
+        <div id="hs-wd" class="wd-rows"></div>
+        <div class="key"><span><i class="k-her"></i>She does it</span><span><i class="k-help"></i>AI helps her</span><span><i class="k-aido"></i>AI does it</span></div>
+      </div>
+      <div class="office">
+        <h3>Her 100 coworkers</h3>
+        <div class="crowd" id="hs-crowd" role="img" aria-label="100 workers in her occupation"></div>
+        <div class="key"><span><i class="k-w"></i>Working</span><span><i class="k-ai"></i>Working with AI</span><span><i class="k-out"></i>Lost the job</span><span><i class="k-new"></i>New job</span></div>
+        <div class="tally">
+          <div><b id="hs-t-work">—</b><span>working</span></div>
+          <div><b id="hs-t-ai">—</b><span>with AI</span></div>
+          <div><b id="hs-t-out">—</b><span>lost job</span></div>
+          <div><b id="hs-t-new">—</b><span>new job</span></div>
+        </div>
+      </div>
     </div>
     <div class="story" id="hs-story" aria-live="polite"></div>
   </div>
 </div>
+
+<div class="report" id="hs-report" hidden>
+  <div class="rp-badge" id="hs-rp-badge">—</div>
+  <div class="rp-body">
+    <p class="eyebrow">Career report · 2035</p>
+    <h2 id="hs-rp-title">—</h2>
+    <p id="hs-rp-text">—</p>
+    <div class="rp-stats" id="hs-rp-stats"></div>
+  </div>
+</div>
+
+<div class="chart-card">
+  <div class="cc-head"><h3>One life is luck. Here are the odds.</h3><button type="button" class="btn small" id="hs-mc">Run 1,000 lives</button></div>
+  <p class="note">Each row replays the same ten years 1,000 times with different luck and shows where people end up in 2035.</p>
+  <div class="odds" id="hs-odds"></div>
+  <div class="key"><span><i class="k-ai"></i>Still in the job</span><span><i class="k-new"></i>Moved to a new job</span><span><i class="k-out"></i>Out of work</span></div>
+</div>
+
 <div class="chart-card">
   <div class="cc-head"><h3>Her job vs. his job: share of workers still in the job</h3><div class="legend"><span><i class="sw f"></i><span id="hs-vs-f">Her job</span></span><span><i class="sw m"></i><span id="hs-vs-m">His job</span></span></div></div>
   <div class="chart" id="hs-vs" role="img" aria-label="Expected share of workers still in each job under the same AI rules, 2025 to 2035"></div>
   <p class="note">Expected values under the same rules for both jobs. The difference comes only from each job's real exposure score and recent trend.</p>
 </div>
-<div class="takeaway green"><svg><use href="#i-scale"/></svg><div><b>What the real data say so far</b>Through 2025, female-dominated exposed jobs did not lose ground relative to male-dominated ones: the gap is <span data-num="main_gap">—</span> points a year (95% interval <span data-num="main_ci_lo">—</span> to <span data-num="main_ci_hi">—</span>). The simulator shows what could happen if AI starts replacing work faster than it has so far.</div></div>
-<div class="chart-card">
-  <h3>How the simulator works</h3>
-  <ul class="note" style="margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px">
-    <li><b>Real inputs:</b> each job's share of women, 2022 employment and 2022–25 growth (BLS), and its GPT-4 exposure score (Eloundou et al. 2024).</li>
-    <li><b>AI adoption</b> follows an S-curve from 2026; the speed slider moves its midpoint from about 2032 (slow) to 2027 (fast).</li>
-    <li><b>Each year</b>, a worker's chance of losing the job is the newly automated share of tasks (exposure × new adoption) times the "replaces" share, plus the job's real decline if it was shrinking in 2022–25.</li>
-    <li><b>Workers who lose the job</b> find a new one each year with a chance set by retraining support (15%, 35% or 60%).</li>
-    <li><b>Workers who stay</b> switch to working with AI once their workplace adopts it.</li>
-    <li>The rules are invented to illustrate the mechanics. They are not estimates and not a forecast.</li>
+
+<div class="takeaway green"><svg><use href="#i-scale"/></svg><div><b>What the real data say so far</b>Through 2025, female-dominated exposed jobs did not lose ground relative to male-dominated ones: the gap is <span data-num="main_gap">—</span> points a year (95% interval <span data-num="main_ci_lo">—</span> to <span data-num="main_ci_hi">—</span>). The game shows what could happen if AI starts replacing work faster than it has so far.</div></div>
+
+<details class="chart-card how">
+  <summary>How the simulator works</summary>
+  <ul>
+    <li><b>Real inputs.</b> Each job's share of women, 2022 employment and 2022–25 growth come from BLS; its AI exposure score from Eloundou et al. (2024); its six most important work activities from O*NET 30.3, labeled by the activity lists Pew Research Center uses for AI exposure. New-job options use those jobs' real growth and exposure.</li>
+    <li><b>AI adoption</b> follows an S-curve starting in 2026. The speed setting moves its midpoint from about 2032 (slow) to 2027 (very fast).</li>
+    <li><b>Each year</b>, a worker's chance of losing the job is the share of tasks newly automated (exposure × new adoption × 1.25) times the "replaces" share, plus the job's real yearly decline if it was shrinking in 2022–25.</li>
+    <li><b>Her choices</b> change her own odds: an AI course cuts her yearly risk by 35%; moving to an AI-focused role cuts it by 40% (15% without the course); retraining early makes it 80% more likely she finds new work if she's let go.</li>
+    <li><b>Finding new work.</b> Each year, a worker who lost the job finds a new one with a chance set by the support level (15%, 35% or 60%), adjusted for the path: faster for growing care jobs, slower for office jobs as AI spreads, and a training year first for technician jobs.</li>
+    <li><b>Your workday</b> shows AI taking on up to 75% of AI-exposed activities, 35% of mixed ones and 5% of hands-on ones as adoption rises, split between doing and helping by the "replaces" setting.</li>
+    <li>These rules are invented to show how the pieces interact. They are not estimates and not a forecast.</li>
   </ul>
-</div>
-
+</details>
 </div></section>
-
 </main>
 <footer class="foot"><div class="wrap">POLISCI 158 · Reed Marthers &amp; Yashita Singh · Data: BLS, U.S. Census Bureau, Eloundou et al. (2024), IPUMS CPS, O*NET · <a href="https://github.com/yashitas4/AI-Policy">Code on GitHub</a></div></footer>
 <div class="tip" id="tip" hidden></div>

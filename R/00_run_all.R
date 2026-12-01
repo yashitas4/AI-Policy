@@ -25,6 +25,7 @@
 #                                (needs data/raw/onet/Work Activities.txt, O*NET 30.3)
 #   16_figures.R              -> output/figures/fig1-5 *.png (slide/paper figures from existing outputs)
 #   17_site_data.R            -> docs/data/*.csv (copies outputs for the project website in docs/)
+#   18_site_jobs.R            -> docs/data/sim_activities.csv (O*NET work activities for the website simulator)
 #
 # 03-16 read files written by earlier scripts (06-16 must follow 05; 14 and 15 follow 12), so the order matters. Each script runs in its
 # own environment, so objects from one script cannot leak into the next.
@@ -36,7 +37,8 @@ scripts <- c("R/01_build_panel.R", "R/02_analysis_and_checks.R", "R/03_annual_ga
              "R/07_codechange_robustness.R", "R/08_tech_confound.R", "R/09_education_split.R",
              "R/10_annual_gap_ci.R", "R/11_ipums_panel.R", "R/12_age_gap.R",
              "R/13_ipums_build.R", "R/14_ipums_education_gap.R", "R/15_pew_reconcile.R",
-             "R/16_figures.R", "R/17_site_data.R")
+             "R/16_figures.R", "R/17_site_data.R",
+             "R/18_site_jobs.R")
 ipums_tables <- c("R/11_ipums_panel.R" = "data/derived/ipums_unit_age_year.csv",
                   "R/13_ipums_build.R" = "data/derived/ipums_unit_year_sex_deg_age.csv")
 ipums_raw <- file.exists("data/raw/ipums/cps_00002.dat.gz") && file.exists("data/raw/ipums/cps_00002.xml")

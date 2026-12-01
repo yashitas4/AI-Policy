@@ -22,7 +22,7 @@ Run in this order. Later scripts read files written by earlier ones.
 
 | Script | What it does | Writes |
 |---|---|---|
-| `00_run_all.R` | Runs 01–17 in order | — |
+| `00_run_all.R` | Runs 01–18 in order | — |
 | `01_build_panel.R` | Builds the 309 harmonized occupation units from Table 11, the Census crosswalk and Eloundou exposure | `data/derived/panel_units.csv`, `unit_members.csv` |
 | `02_analysis_and_checks.R` | Main gap and Checks 1–3 | `output/group_trends_*.csv`, `gap_estimates.csv`, `checks_summary.txt` |
 | `03_annual_gap.R` | Year-by-year gap, raw and net of the 2015–19 trend | `output/annual_gap.csv`, `annual_gap*.png` |
@@ -40,6 +40,7 @@ Run in this order. Later scripts read files written by earlier ones.
 | `15_pew_reconcile.R` | Compares our result with Pew Research Center (Oct 2026); rebuilds Pew's O*NET exposure index | `output/pew_reconcile.txt`, `data/derived/pew_exposure_units.csv` |
 | `16_figures.R` | Five 16:9 slide/paper figures from the outputs above (growth before/after, annual gap, composition, Pew windows, summary of all estimates and checks) | `output/figures/fig1-5*.png` |
 | `17_site_data.R` | Copies the outputs the project website reads into `docs/data/` | `docs/data/*.csv` |
+| `18_site_jobs.R` | Each occupation's six most important O*NET work activities, labeled by AI exposure (Pew's activity lists), for the website simulator | `docs/data/sim_activities.csv` |
 
 Scripts 05–10, 12, 14 and 15 also add rows to `output/numbers.csv`.
 
@@ -48,7 +49,7 @@ Scripts 05–10, 12, 14 and 15 also add rows to `output/numbers.csv`.
 `docs/` is an interactive website for the project, served by GitHub Pages. It has 14 separate pages (`index.html`, `question.html`, `explorer.html`, `her-shoes.html` and so on), grouped in the menu as Home, The study, Results, Simulators and About. `docs/assets/site.js` builds the menu and previous/next links and draws each page's charts.
 
 - **Explorer:** change the exposure cutoff, the gender thresholds, the exposure rater, the weights and the end year. At the paper's settings it reproduces the main gap exactly (+2.45, 95% CI −1.70 to +6.60, p = 0.244), and the rater and end-year switches reproduce Checks 1 and 3.
-- **Step into her shoes:** pick a woman's high-exposure job and play year by year (2026–2035) as AI spreads through her workplace: 100 coworkers, sized by the job's real share of women, are shown working, working with AI, losing the job or moving to a new one, next to a man's high-exposure job under the same rules. Each job's exposure, size and 2022–25 trend are real; the adoption, replacement and retraining rules are illustrative and listed on the page.
+- **Step into her shoes:** a ten-year game (2026–2035). You play a woman in one of the 21 female-dominated high-exposure jobs and make her big decisions: whether to take an AI course, how to react to rumors of cuts, and, if she's let go, whether to retrain as a nursing assistant, a pharmacy or medical technician, or a personal care aide (real 2022–25 growth and exposure from our panel) or look for a similar office job. The page shows her workday (her job's six most important O*NET activities, with AI doing or helping with a rising share), 100 coworkers, risk and adoption meters, a running story, a career report, and "1,000 lives": the odds of each outcome under different choices and for a man in a male-dominated job. Job size, share of women, 2022–25 growth, exposure and activities are real; the adoption, replacement and retraining rules are illustrative and listed on the page.
 - **What-if lab:** (A) projects jobs to 2030 under an AI effect you choose, starting from each group's 2022–25 growth; (B) builds an AI effect into resampled data and shows how often the method detects it. Both are illustrations, not forecasts.
 - **Data:** the site reads only `docs/data/`, which `R/17_site_data.R` copies from `output/` and `data/derived/panel_units.csv`. Rerun the pipeline and push to update it.
 
