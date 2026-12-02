@@ -7,8 +7,8 @@
 <meta name="description" content="Did generative AI hit women's AI-exposed jobs harder than men's? An interactive look at U.S. employment, 2015-2025.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=IBM+Plex+Mono:wght@500;600;700&family=Public+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=2026-12-02">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap">
+<link rel="stylesheet" href="assets/site.css?v=2026-12-03">
 </head>
 <body data-page="index">
 <header class="site-header" id="site-header">
@@ -22,7 +22,7 @@
     <div class="hero-copy">
       <p class="kicker">POLISCI 158 final project · Reed Marthers &amp; Yashita Singh</p>
       <h1>Did AI hit <span class="hl-f">women's</span> jobs harder than <span class="hl-m">men's</span>?</h1>
-      <p class="lede">We followed U.S. employment in the jobs most exposed to AI from 2015 to 2025. After ChatGPT, male-dominated exposed jobs slowed down. Female-dominated exposed jobs didn't fall further. The difference isn't statistically significant, so we can't yet say AI changed either group's path.</p>
+      <p class="lede">We followed U.S. employment in the jobs most exposed to AI from 2015 to 2025. After ChatGPT, male-dominated exposed jobs slowed down. Female-dominated exposed jobs, taken together, held about level. The difference isn't statistically significant, so we can't yet say AI changed either group's path.</p>
       <div class="hero-stats">
         <div class="stat"><span class="stat-n" data-num="main_gap" data-count>—</span><span class="stat-l">points a year: women's jobs vs. men's, change in growth</span></div>
         <div class="stat"><span class="stat-n"><span data-num="main_ci_lo">—</span> to <span data-num="main_ci_hi">—</span></span><span class="stat-l">95% interval, which includes zero</span></div>
@@ -42,15 +42,22 @@
 <section class="page-body"><div class="wrap">
   <h2 class="home-h">The answer in three lines <small>U.S. employment, 2015–2025</small></h2>
   <div class="answer">
-    <div><svg><use href="#i-woman"/></svg><b>Women's exposed jobs didn't fall further</b><span>Their growth changed by <span data-num="main_gap">—</span> points a year more than men's exposed jobs after 2022.</span></div>
-    <div><svg><use href="#i-man"/></svg><b>Men's exposed jobs slowed</b><span>Mostly tech and engineering, which cooled after 2022 for many reasons besides AI.</span></div>
+    <div><svg><use href="#i-woman"/></svg><b>Women's exposed jobs held level as a group</b><span>Their growth changed by <span data-num="main_gap">—</span> points a year more than men's exposed jobs after 2022.</span></div>
+    <div><svg><use href="#i-man"/></svg><b>Men's exposed jobs slowed</b><span>Mostly computer and engineering jobs, so a tech-sector slowdown could explain this as well as AI.</span></div>
     <div><svg><use href="#i-scale"/></svg><b>Too early to call</b><span>The 95% interval runs from <span data-num="main_ci_lo">—</span> to <span data-num="main_ci_hi">—</span>, so no clear difference yet.</span></div>
   </div>
-  <h2 class="home-h">Explore the project <small>16 pages, 3 games</small></h2>
+  <h2 class="home-h">The evidence at a glance</h2>
+  <div class="bk-two">
+    <div class="chart-card"><h3>Secretaries fell; the rest of women’s exposed jobs grew</h3><div class="chart" id="bk-sec" role="img" aria-label="Employment index, 2022 = 100"></div><p class="note">Jobs indexed to 2022 = 100.</p></div>
+    <div class="chart-card"><h3>Forty jobs, before and after</h3><div class="chart" id="bk-ba" role="img" aria-label="Growth before and after 2022 for 40 occupations"></div><p class="note">Below the dashed line: slower growth after 2022. Red: female-dominated. Green: male-dominated.</p></div>
+  </div>
+  <p><a href="breakdown.html">See the full breakdown</a></p>
+  <h2 class="home-h">Explore the project <small>17 pages, 3 interactive models</small></h2>
   <div class="tiles">
 <a class="tile feat" href="her-shoes.html"><svg><use href="#i-woman"/></svg><span class="tg">Game</span><b>Step into her shoes</b><span>Play ten years as a woman in an AI-exposed job. Make her calls, then see the odds.</span></a>
 <a class="tile feat2" href="quiz.html"><svg><use href="#i-quiz"/></svg><span class="tg">Game</span><b>Guess the job</b><span>Which job is more exposed to AI? Ten rounds against the data.</span></a>
 <a class="tile" href="jobs.html"><svg><use href="#i-grid"/></svg><span class="tg">Results</span><b>The 40 jobs</b><span>Every high-exposure job as a card, with its trend, its workers and its daily tasks.</span></a>
+<a class="tile" href="breakdown.html"><svg><use href="#i-data"/></svg><span class="tg">Results</span><b>The breakdown</b><span>Which jobs drive the gap, and how easily it moves.</span></a>
 <a class="tile" href="explorer.html"><svg><use href="#i-scale"/></svg><span class="tg">Results</span><b>Explorer</b><span>Move the sliders and re-run our estimate yourself on all 309 occupations.</span></a>
 <a class="tile" href="question.html"><svg><use href="#i-ai"/></svg><span class="tg">The study</span><b>The question</b><span>Why women's jobs, why now, and the exact question we test.</span></a>
 <a class="tile" href="model.html"><svg><use href="#i-link"/></svg><span class="tg">The study</span><b>How the model works</b><span>Six steps from government tables to one number, with one job followed all the way through.</span></a>
@@ -69,7 +76,7 @@
 <footer class="foot"><div class="wrap">POLISCI 158 · Reed Marthers &amp; Yashita Singh · Data: BLS, U.S. Census Bureau, Eloundou et al. (2024), IPUMS CPS, O*NET · <a href="https://github.com/yashitas4/AI-Policy">Code on GitHub</a></div></footer>
 <div class="tip" id="tip" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
-<script src="assets/art.js?v=2026-12-02"></script>
-<script src="assets/site.js?v=2026-12-02"></script>
+<script src="assets/art.js?v=2026-12-03"></script>
+<script src="assets/site.js?v=2026-12-03"></script>
 </body>
 </html>

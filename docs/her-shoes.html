@@ -7,8 +7,8 @@
 <meta name="description" content="An AI simulator: pick a woman's AI-exposed job and watch what could happen to her and her coworkers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=IBM+Plex+Mono:wght@500;600;700&family=Public+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=2026-12-02">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap">
+<link rel="stylesheet" href="assets/site.css?v=2026-12-03">
 </head>
 <body data-page="her-shoes">
 <header class="site-header" id="site-header">
@@ -18,11 +18,18 @@
 </header>
 <main>
 <section class="page-head hs-head"><div class="wrap"><div class="ph-text">
-  <p class="eyebrow">Simulators · Featured</p>
+  <p class="eyebrow">Simulators · 1 of 3</p>
   <h1><svg class="h-i"><use href="#i-woman"/></svg>Step into her shoes</h1>
   <p class="sub">You are a woman in one of America's most AI-exposed jobs. It's 2025. Over the next ten years AI spreads through workplaces like yours, and you make the calls. Her job's size, share of women, recent trend and daily tasks are real data. The rules of the game are a thought experiment.</p>
 </div><div class="ph-art"></div></div></section>
 <section class="page-body"><div class="wrap">
+<div class="howto">
+  <div><b>1. Set the scene</b><p>Choose a future, then her job. The facts under her name are real.</p></div>
+  <div><b>2. Press Play</b><p>Each step is one year, 2026 to 2035. Watch her risk and where it comes from.</p></div>
+  <div><b>3. Decide</b><p>The game stops up to three times. After each choice you see how her odds moved.</p></div>
+  <div><b>4. Read the debrief</b><p>Compare your life with 1,000 others, then test what you learned.</p></div>
+</div>
+<div class="rf"><span class="real">Real data: jobs, % women, trend, AI exposure, daily activities</span><span class="made">Our assumptions: AI speed, replacement, training effects, re-hiring</span></div>
 <div class="presets" role="group" aria-label="Scenario presets">
   <span class="ctl-l">Pick a future:</span>
   <button type="button" class="preset" data-preset="gentle"><b>AI as a helper</b><span>Slow spread, rarely replaces, strong retraining</span></button>
@@ -55,6 +62,7 @@
         <div class="meter risk"><span>Her risk of losing the job this year</span><div class="mbar"><i id="hs-risk-bar"></i></div><b id="hs-risk">0%</b></div>
       </div>
       <div class="status" id="hs-status">Working</div>
+      <p class="risk-why" id="hs-why"></p>
     </div>
     <div class="play"><button type="button" class="btn" id="hs-play">Play</button><button type="button" class="btn ghost" id="hs-step">Next year</button><button type="button" class="btn ghost" id="hs-reset">Start over</button></div>
 
@@ -65,10 +73,11 @@
       <div class="ch-opts" id="hs-ch-opts"></div>
     </div>
 
+    <div class="lesson" id="hs-lesson" aria-live="polite" hidden></div>
     <div class="stage-grid">
       <div class="workday">
         <h3 id="hs-wd-title">Her workday</h3>
-        <p class="note" id="hs-wd-sub">Her job's six most important activities (O*NET), sized by importance.</p>
+        <p class="note" id="hs-wd-sub">Her job's six most important activities (O*NET), sized by importance. Hours are an illustration: importance ratings spread over eight hours.</p>
         <div id="hs-wd" class="wd-rows"></div>
         <div class="key"><span><i class="k-her"></i>She does it</span><span><i class="k-help"></i>AI helps her</span><span><i class="k-aido"></i>AI does it</span></div>
       </div>
@@ -97,6 +106,8 @@
     <div class="rp-stats" id="hs-rp-stats"></div>
   </div>
 </div>
+
+<section class="debrief" id="hs-debrief" hidden></section>
 
 <div class="chart-card">
   <div class="cc-head"><h3>One life is luck. Here are the odds.</h3><button type="button" class="btn small" id="hs-mc">Run 1,000 lives</button></div>
@@ -130,7 +141,7 @@
 <footer class="foot"><div class="wrap">POLISCI 158 · Reed Marthers &amp; Yashita Singh · Data: BLS, U.S. Census Bureau, Eloundou et al. (2024), IPUMS CPS, O*NET · <a href="https://github.com/yashitas4/AI-Policy">Code on GitHub</a></div></footer>
 <div class="tip" id="tip" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
-<script src="assets/art.js?v=2026-12-02"></script>
-<script src="assets/site.js?v=2026-12-02"></script>
+<script src="assets/art.js?v=2026-12-03"></script>
+<script src="assets/site.js?v=2026-12-03"></script>
 </body>
 </html>

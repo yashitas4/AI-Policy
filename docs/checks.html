@@ -7,8 +7,8 @@
 <meta name="description" content="The same gap estimated fifteen other ways.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=IBM+Plex+Mono:wght@500;600;700&family=Public+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=2026-12-02">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap">
+<link rel="stylesheet" href="assets/site.css?v=2026-12-03">
 </head>
 <body data-page="checks">
 <header class="site-header" id="site-header">
@@ -18,9 +18,9 @@
 </header>
 <main>
 <section class="page-head"><div class="wrap"><div class="ph-text">
-  <p class="eyebrow">Results · 4 of 6</p>
+  <p class="eyebrow">Results · 5 of 7</p>
   <h1><svg class="h-i"><use href="#i-shield"/></svg>Does it hold up?</h1>
-  <p class="sub">The same gap, estimated fifteen other ways. Pass standards were written down before each check was run.</p>
+  <p class="sub">The same gap, estimated fifteen other ways. Two checks fail, and both are shown. The standards for Checks 4 and 5 were committed to the repository before they ran; For Checks 1–3 the code cites the project’s check plan, but the repository has no dated record of it.</p>
 </div><div class="ph-art"></div></div></section>
 <section class="page-body"><div class="wrap">
 
@@ -30,6 +30,14 @@
   <label><input type="radio" name="fx" value="Comparison group"><span>Comparison group</span></label>
   <label><input type="radio" name="fx" value="Splits"><span>Splits</span></label>
 </div>
+<div class="verdicts">
+  <div class="vd bad"><span>Check 1</span><b>Fail</b><p>Swap GPT-4 ratings for human ratings and the gap falls to <span data-num="check1_gap">—</span>.</p></div>
+  <div class="vd bad"><span>Check 2</span><b>Fail</b><p>Women’s exposed jobs are still below 2019: <span data-num="check2_pct_change_2019_25">—</span>% by 2025. Without secretaries: <span data-num="check2_HEF_ex_secretaries_pct_change">—</span>%.</p></div>
+  <div class="vd ok"><span>Check 3</span><b>Pass</b><p>End the window in 2024: the gap is <span data-num="check3_gap">—</span>.</p></div>
+  <div class="vd ok"><span>Check 4</span><b>Pass</b><p>Drop jobs reshaped by new codes: <span data-num="check4_drop_gap">—</span>. Weight by 2019: <span data-num="check4_w2019_gap">—</span>.</p></div>
+  <div class="vd ok"><span>Check 5</span><b>Pass</b><p>Remove computer jobs: <span data-num="check5_excl15_gap">—</span>. Still positive, but less than half as large.</p></div>
+</div>
+<p class="note">“Pass” means the sign held up to the stated standard. It does not mean the estimate is statistically significant: the main gap and all of these checks’ gaps have intervals that include zero. Check 2 compares job levels, so it has no row in the chart below.</p>
 <div class="forest" id="forest"></div>
 <div class="takeaway"><svg><use href="#i-shield"/></svg><div><b>How to read it</b>Dots right of the zero line favor female-dominated jobs. Check 1 fails: with human exposure ratings, the high-exposure groups change and the gap drops to about zero. "Too small": only one male-dominated non-college occupation. "Thin": few survey respondents.</div></div>
 
@@ -39,7 +47,7 @@
 <footer class="foot"><div class="wrap">POLISCI 158 · Reed Marthers &amp; Yashita Singh · Data: BLS, U.S. Census Bureau, Eloundou et al. (2024), IPUMS CPS, O*NET · <a href="https://github.com/yashitas4/AI-Policy">Code on GitHub</a></div></footer>
 <div class="tip" id="tip" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
-<script src="assets/art.js?v=2026-12-02"></script>
-<script src="assets/site.js?v=2026-12-02"></script>
+<script src="assets/art.js?v=2026-12-03"></script>
+<script src="assets/site.js?v=2026-12-03"></script>
 </body>
 </html>

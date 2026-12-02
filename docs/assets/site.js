@@ -13,6 +13,7 @@
     { id: 'data', title: 'The data', group: 'The study', icon: 'i-data', art: 'study' },
     { id: 'explorer', title: 'Explorer', group: 'Results', icon: 'i-scale', art: 'results' },
     { id: 'jobs', title: 'The 40 jobs', group: 'Results', icon: 'i-grid', art: 'jobs' },
+    { id: 'breakdown', title: 'The breakdown', group: 'Results', icon: 'i-data', art: 'results' },
     { id: 'trends', title: 'Over time', group: 'Results', icon: 'i-chart', art: 'results' },
     { id: 'checks', title: 'Does it hold up?', group: 'Results', icon: 'i-shield', art: 'results' },
     { id: 'who', title: 'Which workers?', group: 'Results', icon: 'i-cap', art: 'results' },
@@ -68,10 +69,6 @@
         });
       } else bar.parentElement.hidden = true;
     }
-    // page illustration
-    const art = document.querySelector('.ph-art'), hero = document.querySelector('.hero-art');
-    if (art && window.ART && window.ART[art.dataset.art || page.art]) art.innerHTML = window.ART[art.dataset.art || page.art]();
-    if (hero && window.ART) hero.innerHTML = window.ART.hero();
     // previous / next across the whole site
     const i = PAGES.indexOf(page);
     const pager = document.createElement('nav'); pager.className = 'pager wrap'; pager.setAttribute('aria-label', 'Previous and next page');
@@ -192,6 +189,8 @@
     if ($('sim-proj')) renders.push(() => simProjection(annual, T));
     if ($('sim-hist')) renders.push(() => simPower(U));
     if ($('hs-crowd')) renders.push(herShoes(occs, panel, acts));
+    renders.push(banners(panel, occs, annual, N));
+    renders.push(breakdown(panel, occs));
     if ($('jgrid')) gallery(panel, occs, acts);
     if ($('quiz')) quiz(panel, occs);
     if ($('quad-list')) quadrant(panel, occs);
@@ -205,7 +204,6 @@
     on('input[name=who-mode]', () => slopes(age, deg));
     ['s-f', 's-m', 's-r'].forEach((id) => { if ($(id)) $(id).addEventListener('input', () => simProjection(annual, T)); });
     if ($('s-d')) { let t; $('s-d').addEventListener('input', () => { $('s-d-o').value = (+$('s-d').value).toFixed(1); clearTimeout(t); t = setTimeout(() => simPower(U), 60); }); }
-    countUp();
     let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => renders.forEach((f) => f()), 150); });
   }).catch((err) => {
     document.querySelectorAll('.chart, .forest, .slopes, .pewrows, .ex-bars, .crowd').forEach((el) => { el.textContent = 'The data files didn’t load. If you opened this page from your computer, serve the docs/ folder (python3 -m http.server --directory docs) instead of opening the file directly.'; });
@@ -218,22 +216,6 @@
       el.textContent = r ? r.d.replace(/^-/, '−') : '—';
     });
   }
-  function countUp() {
-    if (reduceMotion) return;
-    document.querySelectorAll('[data-count]').forEach((el) => {
-      const final = el.textContent, m = final.match(/^([+−-]?)([\d,]+)(?:\.(\d+))?$/);
-      if (!m) return;
-      const target = +m[2].replace(/,/g, '') + (m[3] ? +('0.' + m[3]) : 0), dec = m[3] ? m[3].length : 0;
-      const t0 = performance.now(), dur = 1100;
-      const step = (now) => {
-        const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
-        el.textContent = p < 1 ? m[1] + (target * e).toFixed(dec) : final;
-        if (p < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    });
-  }
-
   /* ---------- home pictogram ---------- */
   function pictogram(T) {
     [['F', 'pict-f', 'i-woman', 'f'], ['M', 'pict-m', 'i-man', 'm']].forEach(([g, id, ic, cls]) => {
@@ -684,6 +666,159 @@
     d.append(l, b, bar); return d;
   }
 
+  /* ---------- data banners: every page banner is drawn from the study's own data ---------- */
+  function banners(panel, occs, annual, N) {
+    const box = document.querySelector('.ph-art, .hero-art'); if (!box) return () => {};
+    const J = jobRecords(panel, occs), kind = { study: 'swarm', jobs: 'swarm', results: 'lines', checks: 'forest', sim: 'paths', quiz: 'swarm', about: 'grid' };
+    const k = page.id === 'index' ? 'swarm' : page.id === 'checks' ? 'forest' : page.id === 'breakdown' ? 'paths' : kind[page.art] || 'swarm';
+    const RED = '#F0A59C', GRN = '#86CDB9', PALE = 'rgba(255,255,255,.32)';
+    const CAP = {
+      swarm: 'All 309 occupations by AI exposure. Size: 2022 jobs. Right of the line: high exposure.',
+      lines: 'Jobs in high-exposure occupations, 2016–2025. The dashed line is the 2019–20 code change.',
+      forest: 'The main estimate and its variations. Every bar is a 95% interval; the line is zero.',
+      paths: 'Jobs in each of the 40 high-exposure occupations, 2022 to 2025, relative to 2022.',
+      grid: 'All 309 occupations, least to most AI-exposed. Brighter means more exposed.',
+    };
+    return () => {
+      box.replaceChildren();
+      const W = 460, H = 300, svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', CAP[k]);
+      const col = (j) => (j.group === 'HEF' ? RED : j.group === 'HEM' ? GRN : PALE);
+      const txt = (x, y, t, a, f) => svg.append('text').attr('x', x).attr('y', y).attr('text-anchor', a || 'start').attr('class', 'bn-t').style('fill', f || 'rgba(255,255,255,.75)').text(t);
+      if (k === 'swarm') {
+        const x = d3.scaleLinear().domain([0, 1]).range([18, W - 18]), r = d3.scaleSqrt().domain([0, d3.max(J, (j) => j.e2022)]).range([2, 13]);
+        const nodes = J.map((j) => ({ j, x: x(j.beta), y: H / 2, r: r(j.e2022), tx: x(j.beta) }));
+        d3.forceSimulation(nodes).randomSource(rng(5)).force('x', d3.forceX((d) => d.tx).strength(1)).force('y', d3.forceY(H / 2).strength(0.06)).force('c', d3.forceCollide((d) => d.r + 0.8)).stop().tick(160);
+        svg.append('line').attr('x1', x(0.511)).attr('x2', x(0.511)).attr('y1', 26).attr('y2', H - 24).attr('stroke', '#fff').attr('stroke-dasharray', '3 4');
+        txt(x(0.511) + 8, 36, 'High exposure', 'start', '#fff');
+        svg.append('g').selectAll('circle').data(nodes).join('circle').attr('cx', (d) => d.x).attr('cy', (d) => d.y).attr('r', (d) => d.r).attr('fill', (d) => col(d.j))
+          .on('pointermove', (ev, d) => showTip(ev, d.j.short, [['Exposure', d.j.beta.toFixed(2)], ['Women', Math.round(d.j.pw) + '%'], ['Jobs 2022', fmtJobs(d.j.e2022)]])).on('pointerleave', hideTip);
+        txt(18, H - 8, 'Less exposed'); txt(W - 18, H - 8, 'More exposed', 'end');
+      } else if (k === 'lines') {
+        const R = annual.map((r) => ({ y: +r.year, F: +r.emp_HEF, M: +r.emp_HEM }));
+        const x = d3.scaleLinear().domain([2016, 2025]).range([20, W - 66]), y = d3.scaleLinear().domain([7200, 9900]).range([H - 34, 26]);
+        svg.append('rect').attr('x', x(2022.92)).attr('y', 20).attr('width', x(2025) - x(2022.92)).attr('height', H - 54).attr('fill', 'rgba(255,255,255,.08)');
+        txt(x(2022.92) + 5, 34, 'ChatGPT');
+        svg.append('line').attr('x1', x(2019.5)).attr('x2', x(2019.5)).attr('y1', 20).attr('y2', H - 34).attr('stroke', '#fff').attr('stroke-opacity', 0.5).attr('stroke-dasharray', '3 4');
+        [['F', RED], ['M', GRN]].forEach(([g, c]) => { svg.append('path').attr('d', d3.line().x((r) => x(r.y)).y((r) => y(r[g]))(R)).attr('fill', 'none').attr('stroke', c).attr('stroke-width', 3.5); const l = R[R.length - 1]; txt(x(2025) + 8, y(l[g]) + 4, fmtJobs(l[g]), 'start', c); });
+        txt(20, H - 12, '2016'); txt(x(2025), H - 12, '2025', 'end');
+      } else if (k === 'forest') {
+        const x = d3.scaleLinear().domain([-8, 15]).range([16, W - 16]);
+        svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 14).attr('y2', H - 26).attr('stroke', '#fff').attr('stroke-opacity', 0.7);
+        SPEC.forEach((s, i) => { const y = 26 + i * 15.5, c = i ? PALE : '#fff'; svg.append('line').attr('x1', x(N[s[3]].v)).attr('x2', x(N[s[4]].v)).attr('y1', y).attr('y2', y).attr('stroke', c).attr('stroke-width', 3); svg.append('circle').attr('cx', x(N[s[2]].v)).attr('cy', y).attr('r', i ? 4 : 6).attr('fill', i ? '#fff' : RED); });
+        txt(x(0), H - 8, '0', 'middle');
+      } else if (k === 'paths') {
+        const P = J.filter((j) => j.group), x = d3.scaleLinear().domain([2022, 2025]).range([20, W - 60]), idx = (j, e) => 100 * j[e] / j.e2022;
+        const y = d3.scaleLinear().domain([d3.min(P, (j) => Math.min(idx(j, 'e2024'), idx(j, 'e2025'))), d3.max(P, (j) => Math.max(idx(j, 'e2024'), idx(j, 'e2025')))]).range([H - 32, 18]);
+        svg.append('line').attr('x1', 20).attr('x2', W - 60).attr('y1', y(100)).attr('y2', y(100)).attr('stroke', '#fff').attr('stroke-opacity', 0.5).attr('stroke-dasharray', '3 4');
+        P.forEach((j) => svg.append('path').attr('d', d3.line()([[x(2022), y(100)], [x(2024), y(idx(j, 'e2024'))], [x(2025), y(idx(j, 'e2025'))]])).attr('fill', 'none').attr('stroke', col(j)).attr('stroke-width', 1.8).attr('opacity', 0.85)
+          .on('pointermove', (ev) => showTip(ev, j.short, [['2025 vs 2022', fmt(idx(j, 'e2025') - 100, 1) + '%']])).on('pointerleave', hideTip));
+        txt(W - 54, y(100) + 4, '= 2022'); txt(20, H - 10, '2022'); txt(W - 60, H - 10, '2025', 'end');
+      } else {
+        const S = J.slice().sort((a, b) => a.beta - b.beta), n = 24, c = 17;
+        S.forEach((j, i) => svg.append('rect').attr('x', 24 + (i % n) * c).attr('y', 30 + Math.floor(i / n) * c).attr('width', c - 3).attr('height', c - 3).attr('fill', '#fff').attr('fill-opacity', 0.08 + 0.85 * j.beta)
+          .on('pointermove', (ev) => showTip(ev, j.short, [['Exposure', j.beta.toFixed(2)]])).on('pointerleave', hideTip));
+      }
+      const cap = el('p', 'bn-cap', CAP[k]); box.appendChild(cap);
+      if (k === 'swarm' || k === 'lines' || k === 'paths') { const lg = el('p', 'bn-key'); lg.innerHTML = '<i class="r"></i>Female-dominated, exposed <i class="g"></i>Male-dominated, exposed'; box.appendChild(lg); }
+    };
+  }
+
+  /* ---------- breakdown charts (also used on the home page) ---------- */
+  function breakdown(panel, occs) {
+    const J = jobRecords(panel, occs), H40 = J.filter((j) => j.group), F = H40.filter((j) => j.group === 'HEF'), M = H40.filter((j) => j.group === 'HEM');
+    const wm = (s) => d3.sum(s, (j) => j.e2022 * (j.post - j.pre)) / d3.sum(s, (j) => j.e2022);
+    const full = wm(F) - wm(M);
+    const loo = H40.map((j) => ({ j, g: wm(F.filter((q) => q !== j)) - wm(M.filter((q) => q !== j)) })).sort((a, b) => a.g - b.g);
+    const sec = F.find((j) => /Executive secretaries/.test(j.title)), d = (j) => j.e2025 - j.e2022, sum = (s, f) => d3.sum(s, f);
+    const k = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + d3.format(',')(Math.abs(Math.round(v))) + 'k';
+    const T = {
+      net_f: k(sum(F, d)), net_m: k(sum(M, d)), sec: k(d(sec)), f_rest: k(sum(F, d) - d(sec)),
+      f_fell: F.filter((j) => d(j) < 0).length, m_fell: M.filter((j) => d(j) < 0).length,
+      f_worse: F.filter((j) => j.post < j.pre).length, m_worse: M.filter((j) => j.post < j.pre).length,
+      loo_lo: fmt(loo[0].g), loo_hi: fmt(loo[loo.length - 1].g), loo_lo_n: loo[0].j.short.toLowerCase(), loo_hi_n: loo[loo.length - 1].j.short.toLowerCase(), full: fmt(full),
+      sec_pre: fmt(sec.pre, 1), sec_post: fmt(sec.post, 1),
+    };
+    document.querySelectorAll('[data-bk]').forEach((e) => { e.textContent = T[e.dataset.bk] ?? '—'; });
+    const tipJ = (ev, j) => showTip(ev, j.short, [['Jobs', `${fmtJobs(j.e2022)} (2022) → ${fmtJobs(j.e2025)} (2025)`], ['Change', k(d(j))], ['Growth', `${fmt(j.pre, 1)}% → ${fmt(j.post, 1)}% a year`], ['Exposure', j.beta.toFixed(2)]]);
+
+    function contrib(id, S, cls) {
+      const box = $(id); if (!box) return; box.replaceChildren();
+      const mx = d3.max(H40, (j) => Math.abs(d(j)));
+      S.slice().sort((a, b) => d(a) - d(b)).forEach((j) => {
+        const r = el('div', 'cb-row'), v = d(j), bar = el('div', 'cb-bar'), i = el('i', (v < 0 ? 'neg ' : 'pos ') + cls);
+        i.style.width = (50 * Math.abs(v) / mx) + '%'; if (v < 0) i.style.right = '50%'; else i.style.left = '50%';
+        bar.appendChild(i); r.append(el('span', 'cb-l', j.short), bar, el('b', 'cb-v', k(v)));
+        r.addEventListener('pointermove', (ev) => tipJ(ev, j)); r.addEventListener('pointerleave', hideTip); box.appendChild(r);
+      });
+    }
+    function scatter() {
+      const box = $('bk-ba'); if (!box) return; const c = C(), { svg, W, H, m } = frame(box, 380, { t: 14, r: 16, b: 44, l: 50 });
+      const ext = d3.extent(H40.flatMap((j) => [j.pre, j.post])), dom = [ext[0] - 1, ext[1] + 1];
+      const x = d3.scaleLinear().domain(dom).range([m.l, W - m.r]), y = d3.scaleLinear().domain(dom).range([H - m.b, m.t]), r = d3.scaleSqrt().domain([0, 2300]).range([3, 18]);
+      svg.append('path').attr('d', `M${x(dom[0])},${y(dom[0])}L${x(dom[1])},${y(dom[1])}L${x(dom[1])},${y(dom[0])}Z`).attr('fill', c.sand).attr('opacity', 0.7);
+      svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(W - m.l - m.r)).tickFormat((v) => v + '%'));
+      svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat((v) => v + '%'));
+      svg.append('line').attr('x1', x(dom[0])).attr('y1', y(dom[0])).attr('x2', x(dom[1])).attr('y2', y(dom[1])).attr('stroke', c.ink).attr('stroke-dasharray', '5 4');
+      svg.append('text').attr('class', 'lbl').attr('x', m.l + 8).attr('y', m.t + 14).text('Faster after 2022');
+      svg.append('text').attr('class', 'lbl').attr('x', W - m.r - 8).attr('y', H - m.b - 10).attr('text-anchor', 'end').text('Slower after 2022');
+      svg.append('text').attr('class', 'lbl').attr('x', (m.l + W - m.r) / 2).attr('y', H - 6).attr('text-anchor', 'middle').text('Yearly growth 2015–19 (vertical: 2022–25)');
+      svg.append('g').selectAll('circle').data(H40.slice().sort((a, b) => b.e2022 - a.e2022)).join('circle').attr('cx', (j) => x(j.pre)).attr('cy', (j) => y(j.post)).attr('r', (j) => r(j.e2022)).attr('fill', (j) => (j.group === 'HEF' ? c.f : c.m)).attr('fill-opacity', 0.78).attr('stroke', '#fff').on('pointermove', tipJ).on('pointerleave', hideTip);
+    }
+    function looChart() {
+      const box = $('bk-loo'); if (!box) return; const c = C(), { svg, W, H, m } = frame(box, 230, { t: 20, r: 20, b: 46, l: 20 });
+      const x = d3.scaleLinear().domain([0, 4.6]).range([m.l, W - m.r]);
+      const nodes = loo.map((q) => ({ ...q, x: x(q.g), y: 95, tx: x(q.g) }));
+      d3.forceSimulation(nodes).randomSource(rng(3)).force('x', d3.forceX((q) => q.tx).strength(1)).force('y', d3.forceY(95).strength(0.08)).force('c', d3.forceCollide(7.5)).stop().tick(200);
+      svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat((v) => (v > 0 ? '+' : '') + v));
+      svg.append('text').attr('class', 'lbl').attr('x', W / 2).attr('y', H - 6).attr('text-anchor', 'middle').text('Gap with one occupation removed, points a year');
+      svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 10).attr('y2', H - m.b).attr('stroke', c.ink);
+      svg.append('line').attr('x1', x(full)).attr('x2', x(full)).attr('y1', 10).attr('y2', H - m.b).attr('stroke', c.ink).attr('stroke-dasharray', '4 4');
+      svg.append('text').attr('class', 'lbl').attr('x', x(full) + 5).attr('y', 16).text('all 40');
+      svg.append('g').selectAll('circle').data(nodes).join('circle').attr('cx', (q) => q.x).attr('cy', (q) => q.y).attr('r', 6.5).attr('fill', (q) => (q.j.group === 'HEF' ? c.f : c.m)).on('pointermove', (ev, q) => showTip(ev, 'Without ' + q.j.short, [['Gap', fmt(q.g)], ['Group', q.j.group]])).on('pointerleave', hideTip);
+    }
+    function heat() {
+      const t = $('bk-heat'); if (!t) return; t.replaceChildren();
+      const b = J.map((j) => j.beta).sort(d3.ascending), q = [0.25, 0.5, 0.75].map((p) => d3.quantile(b, p));
+      const Q = (j) => (j.beta >= q[2] ? 3 : j.beta >= q[1] ? 2 : j.beta >= q[0] ? 1 : 0), G = (j) => (j.pw > 70 ? 0 : j.pw < 30 ? 2 : 1);
+      const names = ['Lowest quarter', 'Second', 'Third', 'Highest quarter'];
+      names.forEach((nm, qi) => {
+        const tr = document.createElement('tr'), th = document.createElement('th'); th.scope = 'row'; th.textContent = nm; tr.appendChild(th);
+        [0, 1, 2].forEach((gi) => {
+          const S = J.filter((j) => Q(j) === qi && G(j) === gi), td = document.createElement('td');
+          if (S.length) {
+            const pre = cagr(sum(S, (j) => j.e2019), sum(S, (j) => j.e2015), 4), post = cagr(sum(S, (j) => j.e2025), sum(S, (j) => j.e2022), 3), v = post - pre;
+            td.append(el('b', '', fmt(v, 1)), el('span', '', `${fmt(pre, 1)}% → ${fmt(post, 1)}%`), el('small', '', `${S.length} jobs types`.replace('jobs types', S.length === 1 ? 'occupation' : 'occupations')));
+            const a = Math.min(0.85, Math.abs(v) / 4); td.style.background = v >= 0 ? `rgba(38,70,90,${0.08 + a * 0.5})` : `rgba(168,112,32,${0.08 + a * 0.6})`;
+          } else td.textContent = '—';
+          tr.appendChild(td);
+        });
+        t.appendChild(tr);
+      });
+    }
+    function comp() {
+      const box = $('bk-comp'); if (!box) return; box.replaceChildren();
+      [['Female-dominated, exposed', F, 'f'], ['Male-dominated, exposed', M, 'm']].forEach(([nm, S, cls]) => {
+        const tot = sum(S, (j) => j.e2022), w = el('div', 'cp'); w.appendChild(el('h3', '', `${nm}: ${fmtJobs(tot)} jobs`));
+        d3.rollups(S, (v) => [sum(v, (j) => j.e2022), v.length], (j) => j.major).sort((a, b) => b[1][0] - a[1][0]).forEach(([mj, [e, n]]) => {
+          const r = el('div', 'cp-row'), bar = el('div', 'mini-bar'), i = el('i', cls); i.style.width = 100 * e / tot + '%'; bar.appendChild(i);
+          r.append(el('span', '', `${mj} (${n})`), el('b', '', Math.round(100 * e / tot) + '%'), bar); w.appendChild(r);
+        });
+        box.appendChild(w);
+      });
+    }
+    function secChart() {
+      const box = $('bk-sec'); if (!box) return; const c = C(), { svg, W, H, m } = frame(box, 320, { t: 16, r: 128, b: 30, l: 50 });
+      const yrs = [2015, 2019, 2022, 2024, 2025], rest = F.filter((j) => j !== sec);
+      const L = [['Secretaries', (y) => sec['e' + y], c.f, '0'], ['Other 20 women’s', (y) => sum(rest, (j) => j['e' + y]), c.f, '5 4'], ['Men’s exposed', (y) => sum(M, (j) => j['e' + y]), c.m, '0']];
+      const x = d3.scaleLinear().domain([2015, 2025]).range([m.l, W - m.r]), all = L.flatMap(([, f]) => yrs.map((y) => 100 * f(y) / f(2022)));
+      const y = d3.scaleLinear().domain(d3.extent(all)).nice().range([H - m.b, m.t]); chatgptBand(svg, x, m.t, H - m.b, W - m.r, c);
+      svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)));
+      svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(yrs.filter((v) => v !== 2024)).tickFormat(d3.format('d')));
+      L.forEach(([nm, f, col, ds]) => { const v = (yr) => 100 * f(yr) / f(2022); svg.append('path').attr('d', d3.line()(yrs.map((yr) => [x(yr), y(v(yr))]))).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 3).attr('stroke-dasharray', ds); svg.append('text').attr('class', 'lbl').attr('x', x(2025) + 7).attr('y', y(v(2025)) + 4).style('fill', col).text(`${nm} ${v(2025).toFixed(0)}`); });
+    }
+    return () => { contrib('bk-cf', F, 'f'); contrib('bk-cm', M, 'm'); scatter(); looChart(); heat(); comp(); secChart(); };
+  }
+
   /* ---------- jobs gallery ---------- */
   function gallery(panel, occs, acts) {
     const J = jobRecords(panel, occs).filter((j) => j.group);
@@ -739,7 +874,7 @@
       const al = actsBy.get(j.title);
       if (al) al.forEach((a) => {
         const r = el('div', 'jd-act');
-        const tag = el('span', 'tag ' + a.exposure, a.exposure === 'ai' ? 'AI can do much of this' : a.exposure === 'hands' ? 'Hands-on' : 'Partly exposed');
+        const tag = el('span', 'tag ' + a.exposure, a.exposure === 'ai' ? 'AI-exposed (Pew list)' : a.exposure === 'hands' ? 'Hands-on' : 'Partly exposed');
         r.append(el('span', 'jd-an', a.activity), tag, el('i', 'jd-imp')); r.lastChild.style.width = (100 * (+a.importance) / 5) + '%';
         actBox.appendChild(r);
       });
@@ -833,6 +968,10 @@
       const again = el('button', 'btn', 'Play again'); again.type = 'button'; again.addEventListener('click', () => { okList.length = 0; start(); });
       const ex = el('a', 'btn ghost', 'Explore all 40 exposed jobs'); ex.href = 'jobs.html';
       card.append(el('span', 'qz-badge', rank), el('h2', '', `You scored ${score} out of 10`), el('p', '', `Best streak: ${best}. Of the jobs in this quiz, the most exposed to AI is ${most.short.toLowerCase()} (${most.beta.toFixed(2)}) and the least is ${least.short.toLowerCase()} (${least.beta.toFixed(2)}).`));
+      const by = [0, 1, 2].map((t) => { const x = okList.filter((_, i) => i % 3 === t); return `${x.filter(Boolean).length} of ${x.length}`; });
+      const rec = el('div', 'db-grid'); rec.style.textAlign = 'left';
+      [['AI exposure', by[0], 'Exposed jobs are often desk jobs built on reading, writing and records. A high score means tasks AI could speed up, not lost jobs.'], ['Share of women', by[1], 'Some of the most exposed office jobs are over 80% women, which is why exposure raises a gender question.'], ['Growth since 2022', by[2], 'Usually the hardest. Exposure and growth are separate facts, and one does not read off the other.']].forEach(([t, n, p]) => { const d = el('div'); d.append(el('b', '', `${t}: ${n}`), el('p', '', p)); rec.appendChild(d); });
+      card.appendChild(rec);
       const row = el('div', 'hero-cta'); row.append(again, ex); card.appendChild(row);
       box.appendChild(card);
     }
@@ -966,7 +1105,7 @@
     function newGame(st, job, seed) {
       const R = rng(seed + job.title.length * 7919);
       const nW = Math.round(job.pw);
-      const order = d3.shuffle(d3.range(100).map((i) => (i < nW ? 'w' : 'm')), R);
+      const order = d3.shuffler(R)(d3.range(100).map((i) => (i < nW ? 'w' : 'm')));
       const herIdx = 44; order[herIdx] = 'w';
       const people = order.map((sex, i) => ({ sex, adopt: R(), course: false, state: 'work', you: i === herIdx }));
       const G = { st, job, R, year: 2025, people, herIdx, choices: { course: null, mid: null, after: null }, dest: null, trainYear: null, t1: null, pre: [], lostTotal: 0, herOutYear: null, herAIyear: null, herNewYear: null, yearsInJob: 0, history: [] };
@@ -1002,7 +1141,7 @@
       if (!G.t1 && A > 0.12) {
         G.t1 = t;
         G.people.forEach((p) => { if (!p.you && G.R() < 0.35) p.course = true; });
-        ev.push(['', `AI tools arrive at ${nm}'s workplace. They can already handle about ${Math.round(G.job.beta * A * 100)}% of the tasks in her job.`]);
+        ev.push(['', `AI tools arrive at ${nm}'s workplace. In this scenario AI now touches roughly ${Math.round(G.job.beta * A * 100)}% of the work in her job.`]);
       }
       ev.push(...G.pre); G.pre = [];
       let lost = 0, found = 0;
@@ -1061,6 +1200,8 @@
       $('hs-adopt-bar').style.width = Math.round(snap.A * 100) + '%'; $('hs-adopt').textContent = Math.round(snap.A * 100) + '%';
       const r = G.year < 2035 ? herRisk(G, G.year + 1) : 0;
       $('hs-risk-bar').style.width = Math.min(100, Math.round(r * 100 * 2.5)) + '%'; $('hs-risk').textContent = employed(p) ? Math.round(r * 100) + '%' : '—';
+      const tr = st.job.post < 0 ? -st.job.post / 100 : 0, all = baseHaz(Math.min(2035, G.year + 1), st, st.job), mul = all ? r / all : 0;
+      $('hs-why').textContent = employed(p) && G.year < 2035 ? `Where the risk comes from: ${(100 * tr * mul).toFixed(1)} points from this job's real 2022–25 decline, ${(100 * Math.max(0, all - tr) * mul).toFixed(1)} points from simulated AI.` : '';
       const stEl = $('hs-status');
       const training = p.state === 'out' && G.trainYear && G.year < G.trainYear + 1 && G.year >= G.trainYear;
       stEl.className = 'status ' + (training ? 'training' : p.state === 'work' ? '' : p.state);
@@ -1093,7 +1234,7 @@
       if (p.state === 'new' && G.dest) { title = G.dest.title; jobName = G.dest.label; }
       const list = actsBy.get(title);
       $('hs-wd-title').textContent = `${st.name}'s workday`;
-      $('hs-wd-sub').textContent = `${jobName}: the six most important activities in O*NET, sized by importance.`;
+      $('hs-wd-sub').textContent = `${jobName}: its six most important O*NET activities. Hours are illustrative: importance ratings spread over eight hours.`;
       if (!list) { const d = document.createElement('div'); d.className = 'wd-off'; d.textContent = 'O*NET has no activity list for this job.'; box.appendChild(d); return; }
       const A = p.state === 'work' ? snap.A * 0.3 : snap.A;
       const tot = d3.sum(list, (a) => +a.importance);
@@ -1138,7 +1279,9 @@
         const bb = document.createElement('b'); bb.textContent = title; const s = document.createElement('span'); s.textContent = sub;
         b.append(bb, s);
         b.addEventListener('click', () => {
+          const p0 = policyNow(), o0 = lives(st, st.job, p0, 1000).out;
           decide(G, key, val);
+          lesson(key, o0, lives(st, st.job, policyNow(), 1000).out);
           G.pre.push(['choice', `You chose: ${title}.`]);
           box.hidden = true; draw(); odds();
           if (playing) tick();
@@ -1189,7 +1332,7 @@
     function newRun(s) {
       seed = s; stopPlay();
       const st = settings(); G = newGame(st, st.job, seed);
-      $('hs-crowd').replaceChildren(); $('hs-choice').hidden = true;
+      $('hs-crowd').replaceChildren(); $('hs-choice').hidden = true; $('hs-lesson').hidden = true; $('hs-debrief').hidden = true;
       persona(); draw(); vsChart(); odds();
     }
 
@@ -1214,8 +1357,36 @@
       const wrap = $('hs-rp-stats'); wrap.replaceChildren();
       stats.forEach(([b, t]) => { const d = document.createElement('div'); const bb = document.createElement('b'); bb.textContent = b; const ss = document.createElement('span'); ss.textContent = t; d.append(bb, ss); wrap.appendChild(d); });
       box.hidden = false;
+      debrief();
     }
 
+    const LESSONS = {
+      course: ['Using AI and being replaced by it are different things', 'Exposure scores measure how much of a job AI could speed up. Whether that helps a worker or removes the job depends on how it is used. Here, training lowers her risk; the size of that effect is our assumption.'],
+      mid: ['Exposed work can be redesigned, not only cut', 'Changing roles lowers the chance of losing the job. Night classes do not, but they make the landing softer if it happens. These are two different kinds of protection.'],
+      after: ['Where displaced workers can go matters', 'The care jobs offered are low-exposure and growing in the real BLS data. We have no wage data, so the game cannot say whether a new job pays as well.'],
+    };
+    function lesson(key, a, b) {
+      const box = $('hs-lesson'), [t, d] = LESSONS[key]; box.replaceChildren(el('b', '', t), el('p', '', d), el('p', 'ls-n', `Chance of being out of work in 2035, across 1,000 runs: ${Math.round(a * 100)}% before this choice, ${Math.round(b * 100)}% after it.`)); box.hidden = false;
+    }
+    function debrief() {
+      const st = G.st, box = $('hs-debrief'), pct = (v) => Math.round(v * 100) + '%', you = lives(st, st.job, policyNow(), 1000), off = lives({ ...st, rep: 0 }, st.job, policyNow(), 1000);
+      const none = lives(st, st.job, { course: false, mid: 'stay', after: 'search' }, 1000), best = lives(st, st.job, { course: true, mid: 'aiteam', after: 0 }, 1000);
+      box.replaceChildren(el('h2', '', 'What this run teaches'));
+      const g = el('div', 'db-grid');
+      [['Not every lost job is an AI job loss', `With your choices, ${pct(1 - you.in)} of 1,000 runs end outside the original job. With AI replacement switched off, ${pct(1 - off.in)} still do${st.job.post < 0 ? ', because this job was already shrinking in the real data' : ''}. The difference is what AI adds in this scenario. One caution: the real 2022–25 trend may already contain some AI effect, so “switched off” is not a world without AI.`],
+        ['Choices shift odds; they don’t set outcomes', `Doing nothing leaves ${pct(none.out)} out of work in 2035. Taking the course, joining the AI team and retraining if cut leaves ${pct(best.out)}. Those effects are assumptions, chosen to show the mechanism.`],
+        ['One life is not evidence', `You saw one path. ${pct(you.in)} of identical runs kept the job, ${pct(you.new)} changed jobs and ${pct(you.out)} were out of work. That spread is why the study reports an interval and not only a number.`],
+        ['The real data don’t settle it', 'The study’s gap is +2.45 points a year with an interval of −1.70 to +6.60. It includes zero, so it fits no difference, a sizable advantage for women’s exposed jobs, or a small disadvantage.']].forEach(([t, p]) => { const d = el('div'); d.append(el('b', '', t), el('p', '', p)); g.appendChild(d); });
+      box.appendChild(g); box.appendChild(el('h3', '', 'Check your understanding'));
+      [['A job has a high AI exposure score. What does that tell you?', ['It will be automated', 'AI could speed up much of its work', 'Its employment has fallen'], 1, 'Exposure is about tasks. Several high-exposure jobs grew after 2022.'],
+        ['The interval runs from −1.70 to +6.60. What can we conclude?', ['Women’s jobs gained', 'AI had no effect', 'The data can’t rule out zero'], 2, 'An interval that includes zero is not proof of no effect. It means the data can’t tell.'],
+        ['Which part of this game is real data?', ['The job’s size, trend and exposure', 'The effect of the AI course', 'The speed of AI adoption'], 0, 'Job facts come from BLS, O*NET and Eloundou et al. The rules connecting them are ours.']].forEach(([q, os, r, why]) => {
+        const k = el('div', 'kc'), o = el('div', 'opts'), w = el('p', 'why'); w.hidden = true; w.textContent = why;
+        os.forEach((t, i) => { const b = el('button', '', t); b.type = 'button'; b.addEventListener('click', () => { [...o.children].forEach((x, j) => { x.disabled = true; if (j === r) x.classList.add('ok'); }); if (i !== r) b.classList.add('no'); w.textContent = (i === r ? 'Right. ' : 'Not quite. ') + why; w.hidden = false; }); o.appendChild(b); });
+        k.append(el('b', '', q), o, w); box.appendChild(k);
+      });
+      box.hidden = false;
+    }
     function policyNow() {
       return { course: G.choices.course ?? false, mid: G.choices.mid ?? 'stay', after: G.choices.after ?? 'search' };
     }
@@ -1226,10 +1397,11 @@
         ['', 'Played it safe', 'AI course, then joined the AI team', st.job, { course: true, mid: 'aiteam', after: 0 }],
         ['', 'Planned an exit', 'AI course, then night classes', st.job, { course: true, mid: 'retrain', after: 0 }],
         ['', 'Did nothing', 'No course, stayed put, looked for the same kind of job', st.job, { course: false, mid: 'stay', after: 'search' }],
+        ['off', 'AI replacement switched off', 'Your choices, but AI never replaces anyone: only the job’s real trend', st.job, policyNow(), { ...st, rep: 0 }],
         ['him', `Him: ${st.hisJob.short.toLowerCase()}`, 'A man in this job who does nothing, same rules', st.hisJob, { course: false, mid: 'stay', after: 'search' }],
       ];
-      rows.forEach(([cls, lab, sub, job, pol]) => {
-        const o = lives(st, job, pol, 1000);
+      rows.forEach(([cls, lab, sub, job, pol, alt]) => {
+        const o = lives(alt || st, job, pol, 1000);
         const r = document.createElement('div'); r.className = 'odds-row ' + cls;
         const l = document.createElement('div'); l.className = 'ol'; l.textContent = lab; const sm = document.createElement('small'); sm.textContent = sub; l.appendChild(sm);
         const bar = document.createElement('div'); bar.className = 'odds-bar';

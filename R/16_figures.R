@@ -190,7 +190,7 @@ spec <- list(
   list("Headline", NULL),
   list("Main gap", "main_gap", "main_ci_lo", "main_ci_hi", NA),
   list("Triple difference (vs. lower exposure)", "ddd_triple_gap", "ddd_triple_ci_lo", "ddd_triple_ci_hi", NA),
-  list("Pre-registered checks", NULL),
+  list("Robustness checks", NULL),
   list("Check 1: human-rated exposure", "check1_gap", "check1_ci_lo", "check1_ci_hi", "check1_pass"),
   list("Check 3: post period ends 2024", "check3_gap", "check3_ci_lo", "check3_ci_hi", "check3_pass"),
   list("Check 4: drop code-change units", "check4_drop_gap", "check4_drop_ci_lo", "check4_drop_ci_hi", "check4_pass"),
@@ -219,7 +219,7 @@ interval_rows(R5, xlim = c(-8, 15), xlab = "Female- minus male-dominated growth 
               xt = seq(-5, 15, 5), xt_lab = c("-5", "0", "+5", "+10", "+15"), val_x = 18.2, tag_x = 18.6)
 title_block("Most estimates are positive, but only the ages 26-34 interval excludes zero",
             "High-exposure female- minus male-dominated occupations. Dot = estimate, bar = 95% interval; hollow dot = thin sample.")
-source_note("Intervals: HC1 95% CIs, except age bands (95% intervals from resampling occupations 1,000 times). PASS/FAIL: pass standard written before each check ran.",
-            "Check 2 (2025 employment vs. 2019) is a level comparison, not a gap, and is not shown; it FAILED. Source: BLS CPS Table 11; IPUMS CPS; Eloundou et al. (2024).")
+source_note("Intervals: HC1 95% CIs, except age bands (bootstrap, 1,000 draws). PASS/FAIL: standards for Checks 4-5 were committed before they ran; 1-3 are undated.",
+            "Check 2 (2025 employment vs. 2019) compares levels, so it is not shown; it FAILED. Source: BLS CPS Table 11; IPUMS CPS; Eloundou et al. (2024).")
 invisible(dev.off())
 cat("Wrote", f1, f2, f3, f4, f5, sep = "\n  ")
