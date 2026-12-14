@@ -8,29 +8,33 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=2026-12-03">
+<link rel="stylesheet" href="assets/site.css?v=2026-12-14">
 </head>
 <body data-page="pew">
 <header class="site-header" id="site-header">
   <div class="bar1"><div class="wrap"><a class="brand" href="index.html">Exposed</a>
-    <nav class="groups" aria-label="Site"><a href="index.html">Home</a><a href="question.html">The study</a><a href="explorer.html">Results</a><a href="her-shoes.html">Simulators</a><a href="limits.html">About</a></nav></div></div>
+    <nav class="groups" aria-label="Site"><a href="index.html">Home</a><a href="question.html">The study</a><a href="explorer.html">Results</a><a href="her-shoes.html">Simulators</a><a href="policy.html">About</a></nav></div></div>
   <nav class="bar2" aria-label="Pages in this part"><div class="wrap"></div></nav>
 </header>
 <main>
 <section class="page-head"><div class="wrap"><div class="ph-text">
-  <p class="eyebrow">Results · 7 of 7</p>
+  <p class="eyebrow">Results · 7 of 8</p>
   <h1><svg class="h-i"><use href="#i-calendar"/></svg>Why Pew finds the opposite</h1>
-  <p class="sub">Pew Research Center found women's exposed jobs fell more than men's. On our data, timing explains the difference.</p>
+  <p class="sub">Pew Research Center found women’s employment grew more slowly than men’s in AI-exposed jobs. On our data, most of that gap opened before ChatGPT.</p>
 </div><div class="ph-art"></div></div></section>
 <section class="page-body"><div class="wrap">
 
 <div class="two">
   <div class="prose">
-    <p>Pew Research Center (October 2026) found that women's employment fell more than men's in AI-exposed jobs, about 5% per standard deviation of exposure. We ran Pew's own model on our occupations and got a similar answer: <span data-num="pewD_pew_elo_gap">—</span>% per standard deviation.</p>
+    <p>Pew Research Center (October 2026) found that women’s employment grew more slowly than men’s as AI exposure rises: about 5% less per standard deviation of exposure (<a class="cite" href="sources.html#pew">Smith 2026</a>). We ran Pew's own model on our occupations and got a similar answer: <span data-num="pewD_pew_elo_gap">—</span>% per standard deviation.</p>
     <p>The difference is timing. Pew compares 2017–19 with 2023–25, so its window includes the pandemic and the Census code change. Split the window, and most of the gap is already there by 2022 (<span data-num="pewD_to2022_elo_gap">—</span>%); after 2022 it is <span data-num="pewD_after2022_elo_gap">—</span>% and not statistically significant.</p>
   </div>
   <div class="pewrows" id="pewrows"></div>
 </div>
+<section class="bk-sec"><span class="bk-n">Women minus men, high-exposure occupations, percentage points</span><h2>The same pattern by workers’ own sex</h2>
+<p>With the second panel’s occupation groups, women in high-exposure jobs grew 11.7 points less than men between 2017–19 and 2023–25. Of that, 9.8 points had opened by 2022. From 2022 to 2025 the gap was −2.4, and its interval includes zero.</p>
+<div class="chart-card"><div id="rb-pew" class="rbrows"></div><p class="note">Bars are 95% intervals from the paper. The paper gives no interval in its text for the middle row. The windows overlap, so the last two rows don’t add up to the first.</p></div>
+<p>Before 2022, most of the gap came from women and men working in <em>different</em> occupations. After 2022, what little gap remains is mostly <em>within</em> the same occupations (−2.2 of −2.4 in the paper’s Figure 3). It isn’t statistically significant, but it is the part to keep watching.</p></section>
 
 </div></section>
 
@@ -38,7 +42,7 @@
 <footer class="foot"><div class="wrap">POLISCI 158 · Reed Marthers &amp; Yashita Singh · Data: BLS, U.S. Census Bureau, Eloundou et al. (2024), IPUMS CPS, O*NET · <a href="https://github.com/yashitas4/AI-Policy">Code on GitHub</a></div></footer>
 <div class="tip" id="tip" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
-<script src="assets/art.js?v=2026-12-03"></script>
-<script src="assets/site.js?v=2026-12-03"></script>
+<script src="assets/art.js?v=2026-12-14"></script>
+<script src="assets/site.js?v=2026-12-14"></script>
 </body>
 </html>

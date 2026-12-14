@@ -1,0 +1,6 @@
+id,group,label,est,lo,hi,unit,source
+main_ddd,compare,"Our panel (309 occupations)",1.2283506,-3.2292318,5.6858331,points a year,output/numbers.csv ddd_triple_*
+rebuild_ddd,compare,"Second panel (313 occupations)",3.5062094,-0.4565690,7.4689877,points a year,rvm-debug.github.io ai-gender-jobs/output/robustness_checks.csv main spec
+pew_full,pew,"Whole window: 2017–19 to 2023–25",-11.7,-23.1,-0.7,percentage points,final paper (point estimate recomputed: -11.6)
+pew_pre,pew,"Up to 2022, before ChatGPT",-9.8,,,percentage points,final paper (recomputed: -9.8)
+pew_post,pew,"2022 to 2025, after ChatGPT",-2.4,-8.2,3.1,percentage points,final paper (recomputed: -2.4)

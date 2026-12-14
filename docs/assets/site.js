@@ -18,11 +18,14 @@
     { id: 'checks', title: 'Does it hold up?', group: 'Results', icon: 'i-shield', art: 'results' },
     { id: 'who', title: 'Which workers?', group: 'Results', icon: 'i-cap', art: 'results' },
     { id: 'pew', title: 'Why Pew differs', group: 'Results', icon: 'i-calendar', art: 'results' },
+    { id: 'rebuild', title: 'The second panel', group: 'Results', icon: 'i-shield', art: 'results' },
     { id: 'her-shoes', title: 'Step into her shoes', group: 'Simulators', icon: 'i-woman', art: 'sim' },
     { id: 'quiz', title: 'Guess the job', group: 'Simulators', icon: 'i-quiz', art: 'quiz' },
     { id: 'lab', title: 'What-if lab', group: 'Simulators', icon: 'i-sim', art: 'sim' },
+    { id: 'policy', title: 'What it means', group: 'About', icon: 'i-scale', art: 'about' },
     { id: 'limits', title: 'Limits', group: 'About', icon: 'i-warn', art: 'about' },
     { id: 'reproduce', title: 'Reproduce it', group: 'About', icon: 'i-code', art: 'about' },
+    { id: 'sources', title: 'Sources', group: 'About', icon: 'i-link', art: 'about' },
     { id: 'ai-use', title: 'How we used AI', group: 'About', icon: 'i-people', art: 'about' },
   ];
   const file = (p) => (p.id === 'index' ? 'index.html' : p.id + '.html');
@@ -191,6 +194,7 @@
     if ($('hs-crowd')) renders.push(herShoes(occs, panel, acts));
     renders.push(banners(panel, occs, annual, N));
     renders.push(breakdown(panel, occs));
+    if ($('rb-cmp') || $('rb-pew')) d3.csv('data/rebuild.csv').then((rb) => { const f = () => rebuildRows(rb); f(); window.addEventListener('resize', () => setTimeout(f, 170)); });
     if ($('jgrid')) gallery(panel, occs, acts);
     if ($('quiz')) quiz(panel, occs);
     if ($('quad-list')) quadrant(panel, occs);
@@ -721,6 +725,24 @@
       const cap = el('p', 'bn-cap', CAP[k]); box.appendChild(cap);
       if (k === 'swarm' || k === 'lines' || k === 'paths') { const lg = el('p', 'bn-key'); lg.innerHTML = '<i class="r"></i>Female-dominated, exposed <i class="g"></i>Male-dominated, exposed'; box.appendChild(lg); }
     };
+  }
+
+  /* ---------- second panel: estimate-and-interval rows from data/rebuild.csv ---------- */
+  function rebuildRows(rb) {
+    [['rb-cmp', 'compare'], ['rb-pew', 'pew']].forEach(([id, g]) => {
+      const box = $(id); if (!box) return; box.replaceChildren();
+      const c = C(), R = rb.filter((r) => r.group === g).map((r) => ({ label: r.label, e: +r.est, lo: r.lo === '' ? null : +r.lo, hi: r.hi === '' ? null : +r.hi }));
+      const vals = R.flatMap((r) => [r.e, r.lo ?? r.e, r.hi ?? r.e]), d = g === 'pew' ? 1 : 2;
+      R.forEach((r) => {
+        const row = el('div', 'rb-row'), st = el('div', 'rb-s');
+        row.append(el('span', '', r.label), el('b', '', fmt(r.e, d) + (r.lo == null ? '' : `  [${fmt(r.lo, d)}, ${fmt(r.hi, d)}]`)), st); box.appendChild(row);
+        const W = Math.max(240, st.clientWidth), x = d3.scaleLinear().domain([Math.min(0, d3.min(vals)), Math.max(0, d3.max(vals))]).nice().range([10, W - 10]);
+        const svg = d3.select(st).append('svg').attr('width', W).attr('height', 34).attr('role', 'img').attr('aria-label', `${r.label}: ${fmt(r.e, d)}`);
+        svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', 34).attr('stroke', c.ink).attr('stroke-opacity', 0.6);
+        if (r.lo != null) svg.append('line').attr('x1', x(r.lo)).attr('x2', x(r.hi)).attr('y1', 17).attr('y2', 17).attr('stroke', c.cardinal).attr('stroke-width', 4).attr('opacity', 0.4);
+        svg.append('circle').attr('cx', x(r.e)).attr('cy', 17).attr('r', 7).attr('fill', c.cardinal);
+      });
+    });
   }
 
   /* ---------- breakdown charts (also used on the home page) ---------- */

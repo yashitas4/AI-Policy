@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The second panel · Exposed</title>
+<meta name="description" content="A separately built dataset checks the main result.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap">
+<link rel="stylesheet" href="assets/site.css?v=2026-12-14">
+</head>
+<body data-page="rebuild">
+<header class="site-header" id="site-header">
+  <div class="bar1"><div class="wrap"><a class="brand" href="index.html">Exposed</a>
+    <nav class="groups" aria-label="Site"><a href="index.html">Home</a><a href="question.html">The study</a><a href="explorer.html">Results</a><a href="her-shoes.html">Simulators</a><a href="policy.html">About</a></nav></div></div>
+  <nav class="bar2" aria-label="Pages in this part"><div class="wrap"></div></nav>
+</header>
+<main>
+<section class="page-head"><div class="wrap"><div class="ph-text">
+  <p class="eyebrow">Results · 8 of 8</p>
+  <h1>The second panel</h1>
+  <p class="sub">We built the dataset twice, with different choices about matching occupations across the 2020 code change. Both start from the same BLS and exposure data.</p>
+</div><div class="ph-art"></div></div></section>
+<section class="page-body"><div class="wrap">
+<section class="bk-sec"><span class="bk-n">What differs</span><h2>Two builds, one question</h2>
+<div class="heat-wrap"><table class="plain"><thead><tr><th></th><th>Our panel</th><th>Second panel</th></tr></thead><tbody>
+<tr><th scope="row">Occupations</th><td>309</td><td>313</td></tr><tr><th scope="row">Female-dominated, exposed</th><td>21</td><td>22</td></tr><tr><th scope="row">Male-dominated, exposed</th><td>19</td><td>17</td></tr><tr><th scope="row">Headline gap</th><td>+2.45: exposed jobs only</td><td>+3.51: exposed jobs, net of lower-exposure jobs</td></tr></tbody></table></div>
+<p>The two headline numbers measure different things. The second panel first subtracts what happened in lower-exposure jobs. Our version of that same measure is the triple difference, +1.23.</p></section>
+<section class="bk-sec"><span class="bk-n">Same measure, both panels · points a year</span><h2>Compared like for like</h2>
+<div class="chart-card"><div id="rb-cmp" class="rbrows"></div><p class="note">95% intervals. Right of zero favors female-dominated jobs. Both intervals include zero, but the second panel’s estimate is nearly three times as large.</p></div></section>
+<section class="bk-sec"><span class="bk-n">Changing the definitions</span><h2>27 of 31 combinations are positive</h2>
+<p>The second panel reran its gap under every combination of two exposure ratings, four exposure cutoffs and four gender cutoffs. It is positive in 27 of the 31 that can be estimated. The four negative ones all use human ratings and aren’t statistically significant. With human ratings and the usual cutoffs, the gap is +1.2 (standard error 2.4).</p></section>
+<div class="takeaway"><svg><use href="#i-scale"/></svg><div><b>What this adds</b>Agreement here shows the result survives different matching choices. It is not independent evidence, because both panels use the same survey and the same exposure scores.</div></div>
+<p><a href="https://github.com/rvm-debug/rvm-debug.github.io/tree/4f01bb55d9075c9660447c8a395960da5b652b43/ai-gender-jobs">See the second panel’s code and output</a></p>
+</div></section>
+</main>
+<footer class="foot"><div class="wrap">POLISCI 158 · Reed Marthers &amp; Yashita Singh · Data: BLS, U.S. Census Bureau, Eloundou et al. (2024), IPUMS CPS, O*NET · <a href="https://github.com/yashitas4/AI-Policy">Code on GitHub</a></div></footer>
+<div class="tip" id="tip" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="assets/art.js?v=2026-12-14"></script>
+<script src="assets/site.js?v=2026-12-14"></script>
+</body>
+</html>

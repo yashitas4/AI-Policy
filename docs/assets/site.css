@@ -693,3 +693,10 @@ body { font-size: 17.5px; }
 @media (max-width: 900px) { .page-head .wrap { grid-template-columns: 1fr; } .ph-art { display: block; max-width: 100%; border-left: 0; padding-left: 0; } .hero-art { border-left: 0; padding-left: 0; } .verdicts { grid-template-columns: 1fr 1fr; } .howto { grid-template-columns: 1fr 1fr; } .bk-two { grid-template-columns: 1fr; } }
 @media (max-width: 680px) { .ph-art { display: block; } .db-grid, .howto, .verdicts { grid-template-columns: 1fr; } .howto div { border-right: 0; border-bottom: 1px solid var(--line); } .debrief { padding: 18px; } .cb-row { grid-template-columns: minmax(0, 1fr) 62px; } .cb-bar { grid-column: 1 / -1; grid-row: 2; } }
 @media (max-width: 680px) { .site-header { position: static; } html { scroll-padding-top: 12px; } }
+
+/* paper-matched additions */
+.cite { font-weight: 500; } .hyp { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; } .hyp > div { border-top: 3px solid var(--ink); padding-top: 12px; } .hyp > div:last-child { border-color: var(--cardinal); } .hyp span { font-size: .85rem; font-weight: 600; color: var(--muted); } .hyp p { font: 500 1.3rem/1.4 var(--font-d); } .hyp p b { font-weight: 600; }
+.yw > b { font: 500 1.9rem var(--font-d); } table.plain { border-collapse: collapse; width: 100%; min-width: 520px; } .plain th, .plain td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.rb-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 10px 0; border-bottom: 1px solid var(--line); } .rb-row b { font: 600 .95rem var(--font-m); } .rb-s { grid-column: 1 / -1; min-width: 0; overflow: hidden; }
+.biblio { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; max-width: 85ch; } .biblio li { padding-left: 2em; text-indent: -2em; overflow-wrap: anywhere; } .biblio li:target { background: var(--f-soft); outline: 8px solid var(--f-soft); } .biblio a { font-weight: 400; }
+@media (max-width: 680px) { .hyp { grid-template-columns: 1fr; } .rb-row { grid-template-columns: 1fr; } }

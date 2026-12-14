@@ -8,17 +8,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=2026-12-03">
+<link rel="stylesheet" href="assets/site.css?v=2026-12-14">
 </head>
 <body data-page="who">
 <header class="site-header" id="site-header">
   <div class="bar1"><div class="wrap"><a class="brand" href="index.html">Exposed</a>
-    <nav class="groups" aria-label="Site"><a href="index.html">Home</a><a href="question.html">The study</a><a href="explorer.html">Results</a><a href="her-shoes.html">Simulators</a><a href="limits.html">About</a></nav></div></div>
+    <nav class="groups" aria-label="Site"><a href="index.html">Home</a><a href="question.html">The study</a><a href="explorer.html">Results</a><a href="her-shoes.html">Simulators</a><a href="policy.html">About</a></nav></div></div>
   <nav class="bar2" aria-label="Pages in this part"><div class="wrap"></div></nav>
 </header>
 <main>
 <section class="page-head"><div class="wrap"><div class="ph-text">
-  <p class="eyebrow">Results · 6 of 7</p>
+  <p class="eyebrow">Results · 6 of 8</p>
   <h1><svg class="h-i"><use href="#i-cap"/></svg>Which workers?</h1>
   <p class="sub">IPUMS microdata split each group by age and by education. Each card shows growth before and after ChatGPT.</p>
 </div><div class="ph-art"></div></div></section>
@@ -29,13 +29,21 @@
 <div class="slopes" id="slopes"></div>
 <div class="takeaway"><svg><use href="#i-cap"/></svg><div><b>Ages 26–34 stand out</b>It’s the only age group whose gap is statistically significant (<span data-num="age2634_gap">—</span>, bootstrap interval <span data-num="age2634_boot_lo">—</span> to <span data-num="age2634_boot_hi">—</span>), and there it's because male-dominated jobs slowed, not because female-dominated jobs grew fast.</div></div>
 
+<section class="bk-sec"><span class="bk-n">Ages 22–25, 2022 to November 2025–September 2026</span><h2>The youngest workers</h2>
+<p><em>Canaries</em> finds the AI-era decline mainly among ages 22 to 25. The national survey doesn’t show young women losing exposed jobs:</p>
+<div class="bk-two"><div class="chart-card yw"><h3 class="c-f">Young women in HEF jobs</h3><b>557,000 → 614,000</b><p>About +10%. The interval runs from −7.1 to +26.2 log points.</p></div><div class="chart-card yw"><h3 class="c-m">Young men in HEM jobs</h3><b>455,000 → 477,000</b><p>About +5%. The interval runs from −5.3 to +17.2 log points.</p></div></div>
+<p>Both intervals include zero, and the samples are small. Payroll data point the other way: the Canaries Dashboard shows young women’s employment in the most-exposed jobs falling 4.5% a year and young men’s falling 2.5%. It attributes that difference mainly to women and men working in different occupations (<a class="cite" href="sources.html#dashboard">Stanford and ADP 2026</a>).</p>
+<p class="note">These counts use the second panel’s microdata groups (26 HEF and 21 HEM occupations), not the 21 and 19 used elsewhere on this site. On our own groups the pattern is the same: 504,000 → 560,000 and 442,000 → 462,000.</p></section>
+<section class="bk-sec"><span class="bk-n">Education</span><h2>College and non-college work barely overlap</h2>
+<p>84% of HEF jobs are in occupations at or below the median share of workers with a bachelor’s degree. For HEM it is under 1% (<a class="cite" href="sources.html#bls53">BLS Table 5.3</a>). Among workers with the same education, women’s and men’s growth after 2022 does not differ significantly as exposure rises: <span data-num="pewA_ba_elo_gap">—</span> points a year per standard deviation with a bachelor’s degree, <span data-num="pewA_noba_elo_gap">—</span> without one.</p></section>
+
 </div></section>
 
 </main>
 <footer class="foot"><div class="wrap">POLISCI 158 · Reed Marthers &amp; Yashita Singh · Data: BLS, U.S. Census Bureau, Eloundou et al. (2024), IPUMS CPS, O*NET · <a href="https://github.com/yashitas4/AI-Policy">Code on GitHub</a></div></footer>
 <div class="tip" id="tip" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
-<script src="assets/art.js?v=2026-12-03"></script>
-<script src="assets/site.js?v=2026-12-03"></script>
+<script src="assets/art.js?v=2026-12-14"></script>
+<script src="assets/site.js?v=2026-12-14"></script>
 </body>
 </html>
